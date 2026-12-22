@@ -1,0 +1,14 @@
+100 REMark IMQL - cargador para SuperBASIC
+110 REMark Ajusta DEV$ a la unidad donde esta imql_bin (mdv1_, flp1_, win1_...)
+120 REMark EXTRA debe valer lo mismo que EXTRA en platform_ql/crt0.S (16384)
+130 :
+140 DEV$ = 'mdv1_'
+150 EXTRA = 16384
+160 f$ = DEV$ & 'imql_bin'
+170 OPEN_IN #3, f$
+180 n = FLEN(#3)
+190 CLOSE #3
+200 a = RESPR(n + EXTRA)
+210 LBYTES f$, a
+220 CALL a
+230 PRINT 'IMQL terminado'

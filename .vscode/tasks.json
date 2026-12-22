@@ -1,0 +1,45 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "PC: compilar",
+            "type": "shell",
+            "command": "make pc",
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": "$gcc"
+        },
+        {
+            "label": "PC: compilar y ejecutar",
+            "type": "shell",
+            "command": "make run-pc",
+            "problemMatcher": "$gcc"
+        },
+        {
+            "label": "PC: prueba automatica (sin ventana)",
+            "type": "shell",
+            "command": "make test",
+            "problemMatcher": "$gcc"
+        },
+        {
+            "label": "QL: compilar",
+            "type": "shell",
+            "command": "make ql",
+            "group": "build",
+            "problemMatcher": "$gcc"
+        },
+        {
+            "label": "QL: compilar y copiar al emulador",
+            "type": "shell",
+            "command": "make deploy QL_DIR=\"${env:IMQL_QL_DIR}\"",
+            "group": "build",
+            "problemMatcher": "$gcc",
+            "detail": "Define la variable de entorno IMQL_QL_DIR con la carpeta que el emulador ve como unidad."
+        },
+        {
+            "label": "Limpiar",
+            "type": "shell",
+            "command": "make clean",
+            "problemMatcher": []
+        }
+    ]
+}
