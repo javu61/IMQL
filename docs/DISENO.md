@@ -1,27 +1,82 @@
-# Diseño del juego (borrador)
+# IMQL: diseño del juego
 
-Inspirado en Impossible Mission (Epyx, 1984), versión sencilla y monocroma. Sin voces.
+**Estado:** especificación funcional inicial. Las reglas no verificadas en la versión de referencia se marcan como pendientes.
 
-## Reglas que se mantienen del original
+## 1. Alcance
 
-- 32 salas conectadas por ascensores y pasillos, **dispuestas al azar en cada partida**.
-- Se buscan piezas de un puzle repartidas en el mobiliario; las piezas y la contraseña se reparten al azar.
-- Los robots cambian de comportamiento entre partidas, pero es constante dentro de una partida.
-- Tiempo límite de seis horas de juego, con diez minutos menos por cada muerte.
-- Mapa que se va rellenando con las salas visitadas (el "ordenador de bolsillo").
+Portar **Impossible Mission** tomando como referencia su versión en blanco y negro para ZX Spectrum. Se busca conservar su identidad jugable: exploración, plataformas, robots, búsqueda de objetos y resolución del puzle. Se prescinde de voces y sonidos digitalizados, sustituyéndolos cuando proceda por texto o pitidos sencillos.
 
-## Decisiones propias
+No se plantea inventar un juego distinto ni rediseñar arbitrariamente las habitaciones: las adaptaciones deberán responder a la pantalla, memoria y rendimiento del QL.
 
-- Catálogo de salas **diseñado desde cero** (empezar con 8–12), no copiado del original.
-- Un generador coloca las salas, reparte las piezas y elige el comportamiento de los robots.
-- Sonido: pitidos por el altavoz del QL; texto en pantalla en lugar de voz.
+## 2. Mecánicas que se estudiarán
 
-## Hitos
+- Desplazamiento del personaje, carrera, salto, caídas y colisiones.
+- Plataformas, pasillos y ascensores.
+- Exploración de habitaciones y conexiones entre ellas.
+- Robots, movimientos, patrones de vigilancia y consecuencias del contacto.
+- Registro y búsqueda de mobiliario u objetos.
+- Recogida y combinación de piezas de puzle, contraseña y resolución final.
+- Tiempo límite, penalizaciones, muerte, victoria y derrota.
+- Mapa de exploración que se completa durante la partida.
 
-0. Cadena de herramientas (hecho): PC y QL pintan lo mismo.
-1. Sala fija: plataformas, jugador que corre y salta.
-2. Ascensores y colisiones.
-3. Robots y muerte.
-4. Mobiliario y búsqueda de piezas.
-5. Generador de salas y puzle final.
-6. QL real: teclado, 50 Hz, sonido.
+### Referencias del borrador anterior, pendientes de contrastar
+
+El diseño previo proponía **32 salas**, distribución aleatoria por partida, piezas y contraseña aleatorias, comportamiento de robots elegido por partida, **seis horas** de tiempo límite y **diez minutos** de penalización por muerte. Estas cifras y reglas **no se adoptan todavía como hechos confirmados**: se verificarán contra la versión Spectrum que se use como referencia. El antiguo catálogo de **8–12 salas inventadas** queda descartado como objetivo del port, aunque podría servir para prototipos técnicos.
+
+## 3. Pantalla y presentación
+
+- Referencia Spectrum: **256 × 192**.
+- Destino QL: **512 × 256**, modo de cuatro colores, con presentación monocroma.
+- El escalado 2× en ambos ejes no cabe verticalmente: 192 × 2 = 384 > 256.
+
+Antes de convertir todos los recursos se probará una habitación y el personaje animado. Se compararán escalado horizontal, ajuste de proporciones, área de juego e interfaz. La disposición definitiva queda **pendiente**.
+
+El motor utilizará recursos compactos y un formato de dibujo coherente con el framebuffer del QL. Se evitará duplicar fondos completos en RAM.
+
+## 4. Modelo del juego
+
+Se propone separar:
+
+1. **Estado global:** partida, tiempo, progreso, mapa y puzle.
+2. **Habitación activa:** plataformas, mobiliario, ascensores y robots presentes.
+3. **Jugador:** posición, movimiento, animación y estado.
+4. **Reglas:** colisiones, interacción, eventos y transiciones.
+5. **Recursos:** sprites, máscaras, datos de salas y elementos de interfaz.
+
+Los datos de las salas deben estar separados de su representación en pantalla para facilitar pruebas y adaptación de escala. No se decidirá todavía si los recursos se precargan o se leen bajo demanda; dependerá del presupuesto de memoria y del soporte disponible en el QL físico.
+
+## 5. Control y sonido
+
+Acciones lógicas previstas: izquierda, derecha, arriba, abajo, acción/salto, pausa y salida. El mapeo físico de teclas será específico de cada plataforma. Se deben probar combinaciones simultáneas y distinguir teclas mantenidas de pulsaciones nuevas cuando la mecánica lo requiera.
+
+El sonido inicial consistirá en **pitidos simples**. No se utilizará audio digitalizado ni se exigirá hardware sonoro adicional.
+
+## 6. Aleatoriedad y reproducibilidad
+
+Si se confirman reglas aleatorias, el generador de partidas deberá poder utilizar una **semilla fija durante las pruebas** para reproducir distribución de habitaciones, objetos y robots en PC y QL. En el juego final podrá elegirse una semilla variable. El algoritmo deberá ser portable y de coste moderado para el 68008.
+
+## 7. Fases de desarrollo
+
+| Fase | Resultado verificable |
+|---|---|
+| 0 | Compilación mínima común con GCC y xtc68 |
+| 1 | Formato de pantalla y primitivas gráficas equivalentes |
+| 2 | Sprites monocromos con máscaras y borrado correcto |
+| 3 | Una habitación de prueba |
+| 4 | Jugador, movimiento, salto y colisiones |
+| 5 | Ascensores y conexiones |
+| 6 | Robots y muerte |
+| 7 | Mobiliario, búsqueda y objetos |
+| 8 | Mapa, generación y puzle |
+| 9 | Integración y reglas completas |
+| 10 | Optimización y validación final en QL físico |
+
+Cada fase debe funcionar en PC y compilar para QL antes de considerarse cerrada. Las pruebas de memoria y rendimiento en hardware real se introducirán cuanto antes.
+
+## 8. Decisiones y cuestiones abiertas
+
+**Decidido:** port de la versión monocroma del Spectrum; motor común en C; sin voces digitalizadas; QL original de 128 KB como destino obligatorio.
+
+**Pendiente:** reglas exactas del original, representación visual, número y disposición de habitaciones, comportamiento de robots, formato final de recursos, sistema de carga y frecuencia efectiva de juego.
+
+**Descartado como requisito:** catálogo de salas nuevo e independiente del juego de referencia; ampliación de RAM obligatoria.

@@ -1,36 +1,89 @@
-# Notas técnicas del QL
+# IMQL: notas técnicas del Sinclair QL
 
-Qué está verificado y qué no. **Actualizar según se compruebe en el emulador.**
+**Destino obligatorio:** QL físico original, **68008 a 7,5 MHz y 128 KB de RAM sin ampliaciones**. Las pruebas en emuladores no sustituyen la validación en la máquina real.
 
-## Verificado (en QEMU m68k, CPU genérica)
+## 1. Cadena de compilación
 
-- El binario se autorrelocaliza (crt0.S + tools/mkql.py) y arranca desde una dirección cualquiera.
-- El código generado es 68000 puro (`-m68000`), con multiplicación y división propias (`platform_ql/rt.c`).
-- Dibuja en `0x20000` y la pantalla resultante es idéntica píxel a píxel a la del PC.
+Se utilizará **xtc68/C68 en Windows**, sin WSL ni GCC m68k-linux-gnu. Ya se ha probado por separado un programa C «Hola Mundo» compilado con `qcc` y ejecutado en **Q-emuLator 4 y QPC2**.
 
-## Pendiente de verificar en QemuLator / QPC2 / QL real
+Ejemplo de compilación mínima:
 
-| Tema | Suposición actual | Qué comprobar |
-|---|---|---|
-| Base de pantalla | `0x20000` | Correcto para el QL estándar; comprobar en SMSQ/E |
-| Modo de pantalla | El usuario arranca con F1 (modo 4) | Fijar el modo desde el programa (trap `MT.DMODE`) |
-| Planos de color del modo 4 | byte par = bit alto, byte impar = bit bajo | En blanco/negro da igual; importa si se usa color |
-| `CALL` | El código se ejecuta en modo usuario sin privilegios | Que no haya problemas con la pila propia |
-| Carga | `RESPR` + `LBYTES` + `CALL` | `RESPR` no libera memoria: cada ejecución gasta ~18 KB hasta reiniciar |
-| Caché en 68020 (Super Gold Card, Q60...) | No se ha tenido en cuenta | El arranque modifica código al relocalizar; puede hacer falta vaciar la caché |
+```bat
+set "PATH=C:\xtc68\bin;%PATH%"
+set "QDOS=C:\xtc68\share\qdos"
+qcc -o hola hola.c
+```
 
-## Por hacer (hito 1 en adelante)
+En la prueba realizada, el ejecutable generado por xtc68 llevaba un tráiler `XTcc` seguido del *dataspace*. Q-emuLator devolvía `Bad Parameter` al ejecutarlo directamente desde el directorio montado; el script `Convert-QDOS.ps1` resolvió el problema al convertirlo al formato de cabecera QDOS que acepta el emulador. El BAT `compilar.bat` automatiza compilación, conversión y copia opcional a un directorio. El binario convertido se ejecutó en ambos emuladores.
 
-1. **Teclado**: lectura del estado de teclas con `KEYROW` (comando de IPC). QDOS no da evento de "tecla soltada".
-2. **Temporización a 50 Hz**: sustituir el bucle de espera (`WAIT_LOOPS`) por el contador de interrupción de fotograma de QDOS.
-3. **Sonido**: `BEEP` por el IPC (un tono, sin polifonía). Sin voz digitalizada.
-4. Doble búfer o redibujado selectivo: la RAM de vídeo es lenta en el QL estándar.
-5. Memoria: con 128 KB hay poco margen; probar siempre también con la configuración mínima.
+Ejemplo de ejecución:
 
-## Depuración de la parte QL
+```text
+EXEC_W MDV1_hola_bin
+```
 
-Sin depurador a nivel de código fuente en los emuladores. Alternativas:
+La migración de **IMQL** a esta cadena está pendiente. No se deben confundir las pruebas del «Hola Mundo» con pruebas del juego.
 
-- Probar la lógica en PC (gdb) y dejar el QL para lo específico de la máquina.
-- Prueba de regresión: ejecutar el binario en QEMU (`qemu-system-m68k -M virt -cpu m68040`),
-  volcar `0x20000..0x27FFF` y comparar con `make test` del PC. Así se ha validado el hito 0.
+## 2. Memoria y pantalla
+
+- Pantalla QL modo 4: **512 × 256**, cuatro colores, **2 bits por píxel**.
+- Memoria de pantalla: **32.768 bytes**.
+- Dirección base típica del QL original: **0x20000**; encapsularla en la plataforma y verificarla en el entorno de ejecución.
+- La disposición de bits y planos de color no equivale a empaquetar píxeles consecutivos de dos bits. Comprobarla con patrones conocidos antes de implementar sprites.
+- Seleccionar el modo de pantalla explícitamente al iniciar; no depender de que el usuario pulse F1.
+
+**Decisión actual:** no reservar de entrada un segundo framebuffer permanente de 32 KB en el QL. Preferir acceso a pantalla y redibujado de regiones modificadas; evaluar pequeños búferes de restauración de fondo. La capa común conservará la representación de vídeo del QL.
+
+Los **128 KB son memoria total**: sistema, pantalla, programa, datos y pila compiten por ese espacio. No se fijará una cifra de RAM libre sin medirla en el QL real.
+
+## 3. Medición de memoria
+
+Registrar para cada hito relevante:
+
+- Tamaño del ejecutable y *dataspace* solicitado.
+- Memoria libre antes y después de cargarlo.
+- Uso de memoria estática, pila y recursos.
+- Máximo consumo durante cambios de habitación y escenas con varios sprites.
+- Margen libre en el caso más desfavorable.
+
+Evitar asignaciones dinámicas frecuentes, recursión y duplicación de recursos. Estudiar carga bajo demanda si es necesaria, pero **sin asumir disco duro ni ampliación**: el soporte de almacenamiento físico queda pendiente de decidir.
+
+## 4. Código C y rendimiento
+
+El motor común se escribirá en C89 compatible con C68. Comprobar tamaños de tipos (`u8`, `u16`, `u32`) y no presuponer que `int` o las estructuras tienen la misma representación que en GCC de PC.
+
+Evitar en bucles críticos operaciones de 32 bits costosas, conversiones innecesarias y repintado de toda la pantalla. Medir antes de introducir ensamblador 68000; cualquier optimización específica debe quedar aislada de la lógica común.
+
+## 5. Teclado
+
+La interfaz actual consulta **estado de teclas** mediante `plat_keys()`, no eventos SDL2. El borrador anterior proponía `KEYROW` a través del IPC del QL. Hay que verificar la API, disponibilidad, lectura simultánea y detección de liberación de teclas antes de adoptarla definitivamente.
+
+## 6. Temporización
+
+La referencia inicial es **50 Hz / 20 ms por paso lógico**, pero no se presupone que el QL original pueda actualizar toda la pantalla a esa velocidad. Separar lógica de presentación si las medidas lo aconsejan. Investigar los contadores y servicios de temporización de QDOS; no utilizar bucles vacíos calibrados para un PC.
+
+## 7. Sonido
+
+Implementar inicialmente `plat_beep(pitch, frames)` con pitidos simples del QL. Verificar duración, bloqueo y comportamiento de la llamada real. Sin voces digitalizadas ni hardware adicional.
+
+## 8. Compatibilidad y depuración
+
+- **Q-emuLator 4:** comprobar ejecución QDOS, pantalla y teclado con configuración de QL original.
+- **QPC2:** pruebas funcionales complementarias; SMSQ/E no equivale exactamente al QDOS y hardware originales.
+- **QL físico:** criterio definitivo de memoria, velocidad, teclado y sonido.
+
+Mantener pruebas reproducibles de píxeles, máscaras, sprite móvil, colisiones, teclado y tiempos. La depuración detallada de lógica se hará prioritariamente en PC, sin asumir que la ejecución en PC valida el hardware QL.
+
+## 9. Arquitectura antigua y migración
+
+El prototipo previo empleaba `m68k-linux-gnu-gcc`, `crt0.S`, `ql.ld`, `rt.c`, `mkql.py`, relocalización propia y carga mediante `RESPR + LBYTES + CALL`. Son **decisiones heredadas, no requisitos actuales**. Revisar sus dependencias antes de retirarlas; el nuevo destino usa el arranque y enlace de C68 y ejecución mediante `EXEC_W`.
+
+El borrador anterior documentaba pruebas con QEMU m68k y escritura en `0x20000`; esas pruebas pertenecen a la cadena antigua. No demuestran todavía que IMQL funcione con xtc68 en un QL físico.
+
+## 10. Pendientes prioritarios
+
+1. Compilar el código común existente con C68.
+2. Verificar framebuffer y selección del modo gráfico.
+3. Implementar y probar teclado, temporización y pitido reales.
+4. Medir memoria y rendimiento en el QL de 128 KB.
+5. Determinar soporte de almacenamiento y carga de habitaciones.
