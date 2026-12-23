@@ -11,9 +11,8 @@ void game_init(u8 *fb);
 void game_frame(u8 *fb, u16 keys);
 
 /*
- * Guion de teclas para pruebas sin teclado: movimiento, salto y luego KEY_QUIT.
- * Lo usan --demo en PC y, de momento, el QL (hasta que funcione la lectura real
- * de teclas). Permite comparar PC y QL pixel a pixel.
+ * Guion de teclas para pruebas sin teclado en PC (--demo): movimiento, salto
+ * y luego KEY_QUIT. El QL lee el teclado real mediante plat_keys().
  */
 u16 game_demo_keys(u16 frame);
 
