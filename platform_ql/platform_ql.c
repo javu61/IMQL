@@ -22,7 +22,8 @@
 static u8 *screen_base = DEFAULT_SCREEN_BASE;
 static char key_params[8] = {9, 1, 0, 0, 0, 0, 0, 2};
 static volatile u32 ql_poll_count;
-static u32 ql_next_poll;
+static u32 ql_cycle_start;
+static int ql_cycle_aligned;
 static QL_LINK_t ql_poll_link;
 
 static void ql_poll(void)
@@ -33,6 +34,15 @@ static void ql_poll(void)
 static int ql_poll_before(u32 now, u32 target)
 {
     return ((now - target) & QL_POLL_MASK) >= 0x80000000u;
+}
+
+static void ql_wait_next_poll(void)
+{
+    u32 target;
+
+    target = (ql_poll_count + 1u) & QL_POLL_MASK;
+    while (ql_poll_before(ql_poll_count, target)) {
+    }
 }
 
 static void detect_screen_base(void)
@@ -81,7 +91,8 @@ void plat_init(void)
     ql_poll_link.l_next = 0;
     ql_poll_link.l_rtn = ql_poll;
     mt_lpoll(&ql_poll_link);
-    ql_next_poll = (ql_poll_count + 1u) & QL_POLL_MASK;
+    ql_cycle_start = ql_poll_count;
+    ql_cycle_aligned = 0;
 }
 
 void plat_shutdown(void)
@@ -147,11 +158,27 @@ u16 plat_keys(void)
     return keys;
 }
 
+void plat_cycle_begin(void)
+{
+    if (!ql_cycle_aligned) {
+        ql_wait_next_poll();
+    }
+    ql_cycle_start = ql_poll_count;
+    ql_cycle_aligned = 1;
+}
+
 void plat_wait_cycle(void)
 {
-    while (ql_poll_before(ql_poll_count, ql_next_poll)) {
+    u32 target;
+    u32 elapsed;
+    int waited;
+
+    target = (ql_cycle_start + 1u) & QL_POLL_MASK;
+    waited = ql_poll_before(ql_poll_count, target);
+    while (ql_poll_before(ql_poll_count, target)) {
     }
-    ql_next_poll = (ql_poll_count + 1u) & QL_POLL_MASK;
+    elapsed = (ql_poll_count - ql_cycle_start) & QL_POLL_MASK;
+    ql_cycle_aligned = (waited && elapsed == 1u);
 }
 
 void plat_beep(u16 pitch, u16 frames)

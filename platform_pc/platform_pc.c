@@ -23,7 +23,7 @@ static SDL_Window   *win;
 static SDL_Renderer *ren;
 static SDL_Texture  *tex;
 
-static Uint64 next_tick;
+static Uint64 cycle_start;
 static long   tick_count;
 static long   max_frames = -1;
 static int    quit_flag;
@@ -82,7 +82,7 @@ void plat_init(void)
         exit(1);
     }
     memset(fb_words, 0, sizeof(fb_words));
-    next_tick = SDL_GetPerformanceCounter();
+    cycle_start = SDL_GetPerformanceCounter();
     tick_count = 0;
 }
 
@@ -184,30 +184,31 @@ u16 plat_keys(void)
     return k;
 }
 
+void plat_cycle_begin(void)
+{
+    cycle_start = SDL_GetPerformanceCounter();
+}
+
 void plat_wait_cycle(void)
 {
     Uint64 freq = SDL_GetPerformanceFrequency();
-    Uint64 step = freq * GAME_CYCLE_MS / 1000u;
+    Uint64 cycle_ticks = freq * GAME_CYCLE_MS / 1000u;
     Uint64 now;
+    Uint64 elapsed;
 
-    if (step == 0) {
-        step = 1;
+    if (cycle_ticks == 0) {
+        cycle_ticks = 1;
     }
-    tick_count++;
-    next_tick += step;
     now = SDL_GetPerformanceCounter();
-    if (now > next_tick) {
-        next_tick = now;
-    }
-    while (now < next_tick) {
-        if (next_tick - now > freq / 500) {
+    elapsed = now - cycle_start;
+    while (elapsed < cycle_ticks) {
+        if (cycle_ticks - elapsed > freq / 500) {
             SDL_Delay(1);
         }
         now = SDL_GetPerformanceCounter();
+        elapsed = now - cycle_start;
     }
-    if (now > next_tick + step) {
-        next_tick = now;
-    }
+    tick_count++;
 }
 
 void plat_beep(u16 pitch, u16 frames)
