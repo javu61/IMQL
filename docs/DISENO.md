@@ -57,19 +57,19 @@ Si se confirman reglas aleatorias, el generador de partidas deberá poder utiliz
 
 ## 7. Fases de desarrollo
 
-| Fase | Resultado verificable |
+| Fase | Resultado verificable | Estado |
 |---|---|
-| 0 | Compilación mínima común con GCC y xtc68 |
-| 1 | Formato de pantalla y primitivas gráficas equivalentes |
-| 2 | Sprites monocromos con máscaras y borrado correcto |
-| 3 | Una habitación de prueba |
-| 4 | Jugador, movimiento, salto y colisiones |
-| 5 | Ascensores y conexiones |
-| 6 | Robots y muerte |
-| 7 | Mobiliario, búsqueda y objetos |
-| 8 | Mapa, generación y puzle |
-| 9 | Integración y reglas completas |
-| 10 | Optimización y validación final en QL físico |
+| 0 | Compilación mínima común con GCC y xtc68 | OK 23/12/26 |
+| 1 | Formato de pantalla y primitivas gráficas equivalentes | - |
+| 2 | Sprites monocromos con máscaras y borrado correcto | - |
+| 3 | Una habitación de prueba | - |
+| 4 | Jugador, movimiento, salto y colisiones | - |
+| 5 | Ascensores y conexiones | - |
+| 6 | Robots y muerte | - |
+| 7 | Mobiliario, búsqueda y objetos | - |
+| 8 | Mapa, generación y puzle | - |
+| 9 | Integración y reglas completas | - |
+| 10 | Optimización y validación final en QL físico | - |
 
 Cada fase debe funcionar en PC y compilar para QL antes de considerarse cerrada. Las pruebas de memoria y rendimiento en hardware real se introducirán cuanto antes.
 
