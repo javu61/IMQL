@@ -28,7 +28,7 @@ La migración de **IMQL** a esta cadena está pendiente. No se deben confundir l
 
 - Pantalla QL modo 4: **512 × 256**, cuatro colores, **2 bits por píxel**.
 - Memoria de pantalla: **32.768 bytes**.
-- La dirección base no se fija como requisito: la implementación provisional usa `MT.INF`, `SV_CHBASE` (`$78`) y `SD_SCRB` (`$32`) del canal 0, con `0x20000` solo como respaldo. Debe verificarse en Q-emuLator, QPC2 y QL físico; para SMSQ/E será necesario contrastar `SD.EXTOP`.
+- La dirección base no se fija como requisito: la implementación actual usa `MT.INF`, `SV_CHBASE` (`$78`) y `SD_SCRB` (`$32`) del canal 0, con `0x20000` solo como respaldo. La validación reportada fue correcta en PC/QL; la validación en QL físico queda para la fase 10. Para SMSQ/E será necesario contrastar `SD.EXTOP`.
 - En modo 4, cada palabra contiene ocho píxeles: el byte alto lleva verde y el bajo rojo. No equivale a empaquetar píxeles consecutivos de dos bits. Los patrones de la fase 1 comprueban esta disposición antes de implementar sprites.
 - Seleccionar el modo de pantalla explícitamente al iniciar; no depender de que el usuario pulse F1.
 - Al terminar, `plat_shutdown()` escribe `mdv1_imql.raw` con `io_open`/`fs_save`/`io_close`; el archivo contiene los 32 768 bytes del framebuffer, sin cabecera PGM.
@@ -91,6 +91,6 @@ El borrador anterior documentaba pruebas con QEMU m68k y escritura en `0x20000`;
 
 **Compilación actual:** `xtc68\compilar.bat [destino]` compila `game/` + `platform_ql/` con `qcc -O -Igame` y genera `build\ql\imql_bin` con `xtc68\Convert-QDOS.ps1`. Pendiente de validar el multifichero y `-I` con xtc68.
 
-**Fase 1 (patrones y volcados):** en PC se ejecuta el binario con `--demo --dump-raw <archivo.raw>`; en QL se ejecuta el binario de prueba y `plat_shutdown()` genera `mdv1_imql.raw`. Después se compara con `tools/compare_fb.ps1`. La base de canal y el volcado QL siguen pendientes de validación en el emulador o hardware.
+**Fase 1 (patrones y volcados):** en PC se ejecuta el binario con `--demo --dump-raw <archivo.raw>`; en QL se ejecuta el binario de prueba y `plat_shutdown()` genera `mdv1_imql.raw`. Después se compara con `tools/compare_fb.ps1`. La validación PC/QL reportada fue correcta y la fase está cerrada; la copia archivada está en `Fase 1/`.
 
 **Fase 0 (prueba del sistema):** `make hola` (PC y QL) y `make ql` (PC debug + `build\ql\imql_bin`). La copia archivada está en `fase 0/hola.c` y la copia de trabajo en `hola/hola.c`. Directorio opcional de copia: `make ql QL_DIR=C:/emu/mdv1` (barras normales). Ruta del compilador: variable `XTC68` (por defecto `C:\xtc68`). Con `compilar.bat` a mano: `xtc68\compilar.bat [hola] [destino]`; una ruta relativa de destino cuenta desde la raíz del repositorio.

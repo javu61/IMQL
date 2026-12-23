@@ -22,7 +22,7 @@ El código común contendrá lógica, habitaciones, colisiones y dibujo. Las fun
 - `platform_ql/`: implementación QL.
 - `xtc68/`: scripts de compilación para QL (`compilar.bat`, `Convert-QDOS.ps1`).
 - `hola/`: copia de trabajo del Hola Mundo para mantener los makes actuales.
-- `fase 0/`: archivo de la fase 0; `Fase 1/`: archivo de la fase 1 al cerrarla.
+- `fase 0/`: archivo revisado de la fase 0; `Fase 1/`: archivo cerrado de la fase 1.
 - `tools/compare_fb.ps1`: comparación de volcados raw PC/QL.
 - `docs/DISENO.md`: reglas, mecánicas y adaptación del juego.
 - `docs/NOTAS_QL.md`: restricciones, implementación y pruebas en QL.
@@ -30,9 +30,9 @@ El código común contendrá lógica, habitaciones, colisiones y dibujo. Las fun
 
 ## Estado
 
-**Fase actual: fase 1, formato de pantalla y primitivas gráficas equivalentes.** `game/game.c` contiene la pantalla de patrones y las plataformas pueden generar volcados raw de 32 768 bytes. La comparación visual y la validación del volcado QL todavía están pendientes; la fase no se da por cerrada.
+**Fase 1 cerrada.** La comparación PC/QL reportada fue correcta: los volcados raw de 32 768 bytes son idénticos. `Fase 1/` contiene la copia archivada de los archivos comunes actuales y `fase 0/` la copia revisada de la fase 0.
 
-La fase 0 queda archivada en `fase 0/`; `hola/` mantiene la copia usada por los makes existentes.
+El próximo trabajo será la fase 2: sprites monocromos con máscaras y borrado correcto. `hola/` mantiene la copia usada por los makes existentes.
 
 ## Criterios de trabajo
 
