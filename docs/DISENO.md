@@ -59,17 +59,18 @@ Si se confirman reglas aleatorias, el generador de partidas deberá poder utiliz
 
 | Fase | Resultado verificable | Estado |
 |---|---|
-| 0 | Compilación mínima común con GCC y xtc68 | Archivada: archivos revisados |
-| 1 | Formato de pantalla y primitivas gráficas equivalentes | Cerrada: comparación PC/QL correcta |
-| 2 | Sprites monocromos con máscaras y borrado correcto | Siguiente |
-| 3 | Una habitación de prueba | - |
-| 4 | Jugador, movimiento, salto y colisiones | - |
-| 5 | Ascensores y conexiones | - |
-| 6 | Robots y muerte | - |
-| 7 | Mobiliario, búsqueda y objetos | - |
-| 8 | Mapa, generación y puzle | - |
-| 9 | Integración y reglas completas | - |
-| 10 | Optimización y validación final en QL físico | - |
+| 00 | Probar el entorno. | Hola Mundo validado en ambos sistemas |
+| 01 | Compilación mínima común con GCC y xtc68 | Parcial: Hola Mundo validado; IMQL con xtc68 pendiente |
+| 02 | Formato de pantalla y primitivas gráficas equivalentes | Validado |
+| 03 | Sprites monocromos con máscaras y borrado correcto | - |
+| 04 | Una habitación de prueba | - |
+| 05 | Jugador, movimiento, salto y colisiones | - |
+| 06 | Ascensores y conexiones | - |
+| 07 | Robots y muerte | - |
+| 08 | Mobiliario, búsqueda y objetos | - |
+| 09 | Mapa, generación y puzle | - |
+| 10 | Integración y reglas completas | - |
+| 11 | Optimización y validación final en QL físico | - |
 
 Cada fase debe funcionar en PC y compilar para QL antes de considerarse cerrada. Las pruebas de memoria y rendimiento en hardware real se introducirán cuanto antes.
 
@@ -81,57 +82,3 @@ Cada fase debe funcionar en PC y compilar para QL antes de considerarse cerrada.
 
 **Descartado como requisito:** catálogo de salas nuevo e independiente del juego de referencia; ampliación de RAM obligatoria.
 
-## Plan de la fase 1 («Formato de pantalla y primitivas gráficas equivalentes»)
-
-**Objetivo:** comprobar con patrones conocidos que las primitivas de `fb.c` producen el mismo framebuffer en PC y QL y que la interpretación visual del modo 4 es correcta. La igualdad de dos volcados por sí sola no basta: como ambas plataformas usan el mismo código, un error común podría reproducirse en los dos dumps.
-
-**Resultado de cierre:** la comparación PC/QL reportada fue correcta: los volcados de 32 768 bytes son idénticos y la pantalla muestra los patrones esperados. La fase 1 queda cerrada; su copia archivada está en `Fase 1/`.
-
-1. Pantalla de prueba de patrones (`game/game.c`, común a PC y QL)
-
-La pantalla estática usa solo las primitivas existentes:
-
-- Los cuatro colores en barras verticales para identificar los bytes de verde y rojo.
-- Píxeles sueltos en las esquinas y en el centro para comprobar orientación y el bit 7 como píxel izquierdo.
-- Líneas horizontales con inicio y fin en las posiciones 0 a 7 de un byte para verificar las máscaras.
-- Líneas verticales y rectángulos de 1 y 2 píxeles para comprobar cambios de byte.
-- Un rectángulo que empieza en `x=3` y cruza varios bytes, y líneas que tocan la fila 255 para detectar errores de stride y de offsets impares.
-- Un marco en `(0,0)-(511,255)` para comprobar los 128 bytes por línea.
-- Dos damas, de 1 y 2 píxeles.
-
-No se dibuja ningún texto de depuración sobre este framebuffer: cualquier escrito así invalidaría la comparación.
-
-2. Volcados raw y equivalencia píxel a píxel
-
-- **PC:** además del PGM existente con `--dump`, `--dump-raw <archivo>` guarda los 32 768 bytes crudos. El checksum se escribe por la salida de error, nunca en la pantalla.
-- **QL:** `plat_shutdown()` abre `mdv1_imql.raw` con `io_open`, escribe la pantalla con `fs_save` y cierra el canal con `io_close`. No depende de una captura del emulador.
-- **Base de pantalla QL:** la implementación actual obtiene las variables de sistema con `MT.INF`, lee `SV_CHBASE` (`$78`), toma el canal 0 y lee `SD_SCRB` (`$32`) del bloque de canal. `0x20000` queda solo como respaldo. La validación reportada fue correcta en PC/QL; la validación en hardware físico queda para la fase 10. Si SMSQ/E o PtrGen no exponen la misma estructura, se usará `SD.EXTOP` para obtener `SD_SCRB` sin asumir la tabla.
-
-3. Comparación
-
-`tools/compare_fb.ps1` comprueba primero que ambos archivos tengan 32 768 bytes, calcula los checksum y, si difieren, informa del primer offset, del total de bytes distintos y de la línea (`offset / 128`) y el byte dentro de la línea. Ejemplo:
-
-```powershell
-powershell -File tools/compare_fb.ps1 -PcPath build/debug/pc.raw -QlPath mdv1_imql.raw
-```
-
-El checksum es una ayuda rápida, no sustituye al diff byte a byte.
-
-4. MT.INF y temporización
-
-`SV_RAND` en el offset `$2E` es un número aleatorio, no un contador de 50 Hz. Se ha retirado la hipótesis de leer `$2802E` como temporización. La fase 1 no depende del reloj; el contador real, la sincronización y el parpadeo se tratan como trabajo posterior (1b), con una verificación específica en QDOS y en cada emulador.
-
-5. Alcance de las primitivas
-
-No se añaden líneas arbitrarias ni sprites en esta fase. `fb_blit8` y el sprite móvil con máscaras se reservan para la fase 2; su desplazamiento para `x` no alineado a 8 se corregirá y probará allí.
-
-6. Organización de las copias
-
-El código de trabajo permanece en las rutas que ya usan los makes. Al cerrar una fase se guarda una copia en su directorio de archivo: `Fase 1/` para esta fase y `fase 0/` para la fase 0. La copia de `Fase 1/` se ha refrescado con los archivos actuales de `game/` al cerrar la fase. `hola/hola.c` conserva una copia de trabajo para que `make hola` y `xtc68/compilar.bat hola` sigan funcionando sin cambios.
-
-**Orden:**
-
-1. Patrones y volcado raw en PC.
-2. Base de pantalla y volcado raw en QL.
-3. Comparación visual en QL y script PowerShell.
-4. Documentar el resultado real en `NOTAS_QL` §2 y archivar la fase cuando ambos criterios estén verificados.
