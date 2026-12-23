@@ -55,14 +55,28 @@ Acciones lógicas previstas: izquierda, derecha, arriba, abajo, acción/salto, p
 
 El sonido inicial consistirá en **pitidos simples**. No se utilizará audio digitalizado ni se exigirá hardware sonoro adicional.
 
-## 6. Elevadores
+## 6. Ciclo, tick y espera
+
+El bucle común ejecuta **un tick por ciclo**:
+
+1. Lee la entrada y detecta las pulsaciones nuevas.
+2. Actualiza una vez al jugador, los robots, los rayos, los elevadores y los demás elementos móviles.
+3. Resuelve colisiones y transiciones.
+4. Presenta la pantalla.
+5. Espera al final hasta completar el ciclo.
+
+**Tick** es el paso lógico fijo de `GAME_TICK_MS`, actualmente **20 ms** (50 ticks por segundo). **Ciclo** es la iteración completa del bucle: tick, presentación y espera final, con una duración objetivo de `GAME_CYCLE_MS`, también **20 ms**. La espera final es mayor en PC porque su trabajo dura menos; en QL será menor porque el trabajo dura más. La física no depende del tiempo que tarde el dibujado.
+
+En la terminología habitual de los motores, el tick se conoce como *fixed timestep* y la iteración de presentación como *frame*; la espera para regular su duración se conoce como *frame pacing*. En la documentación del proyecto se utilizan las palabras **tick** y **ciclo**.
+
+## 7. Elevadores
 
 Los elevadores son elementos móviles de la habitación de referencia `graficos/sala_pruebas.png`. Su comportamiento forma parte del diseño permanente, no solo de la implementación de la fase 6.
 
 ### Regla de movimiento
 
 - Solo se acciona cuando el jugador está apoyado sobre el elevador.
-- El desplazamiento es continuo y a velocidad constante. A 50 Hz, un piso habitual de 32 píxeles lógicos tarda aproximadamente 1,5 s; los huecos más altos tardan proporcionalmente más.
+- El desplazamiento es continuo y se interpola en punto fijo por tick. `ELEVADOR_TICKS_PER_FLOOR` vale **75 ticks por nivel de planta**; con ciclos de 20 ms, un nivel tarda **1,5 s** y un trayecto de `N` niveles tarda `75 × N` ticks. La constante puede ajustarse sin cambiar las reglas de movimiento.
 - `ARRIBA` o `ABAJO` produce un trayecto hasta el siguiente piso contiguo accesible por pulsación nueva.
 - Si el elevador cabe en el hueco pero no hay una plataforma contigua, se continúa buscando; por eso puede recorrer varios niveles.
 - Si un suelo o techo intersecta el hueco o el recorrido completo antes de encontrar esa plataforma, el movimiento se bloquea: no se traspasan suelos ni techos.
@@ -81,11 +95,23 @@ Las coordenadas son lógicas; cada fila indica la X del elevador y los valores Y
 | Extremo izquierdo | `24` | `188, 244` | 2 |
 | Central | `296` | `156, 220` | 2 |
 
-## 7. Aleatoriedad y reproducibilidad
+## 8. Salas, tiempo y muerte
+
+Reglas confirmadas para el juego:
+
+- Cada sala tiene **cuatro plantas**. Abajo siempre hay suelo, aunque puede haber huecos; arriba no hay techo.
+- Cada habitación es independiente. Si el jugador cae en un hueco, muere.
+- La partida tiene **dos horas** de tiempo límite.
+- Al morir, el jugador reaparece por el lugar por donde entró en la sala actual y se restan **10 minutos** al tiempo de la partida.
+- Cuando el tiempo llega a cero, el jugador muere y termina el juego.
+
+Estas reglas de partida, temporizador y muerte completas se implementarán en fases posteriores; la fase 6 no las da por implementadas.
+
+## 9. Aleatoriedad y reproducibilidad
 
 Si se confirman reglas aleatorias, el generador de partidas deberá poder utilizar una **semilla fija durante las pruebas** para reproducir distribución de habitaciones, objetos y robots en PC y QL. En el juego final podrá elegirse una semilla variable. El algoritmo deberá ser portable y de coste moderado para el 68008.
 
-## 8. Fases de desarrollo
+## 10. Fases de desarrollo
 
 | Fase | Resultado verificable | Estado |
 |---|---|
@@ -104,13 +130,13 @@ Si se confirman reglas aleatorias, el generador de partidas deberá poder utiliz
 
 Cada fase debe funcionar en PC y compilar para QL antes de considerarse cerrada. Las pruebas de memoria y rendimiento en hardware real se introducirán cuanto antes.
 
-## 9. Proceso de cada fase
+## 11. Proceso de cada fase
 
 1. Creación de un documento docs/FaseX.md con lo que se va a hacer en la fase
 2. Desarrollo y validación hasta que no haya errores
 3. Una vez cerrado el código, se cierra la fase copiando los fuentes a un directorio faseX antes de continuar con la siguiente fase, por si hay que volver atrás en un momento dado.
 
-## 10. Decisiones y cuestiones abiertas
+## 12. Decisiones y cuestiones abiertas
 
 **Decidido:** port de la versión del Spectrum con presentación en color mediante QL modo 8; motor común en C; sin voces digitalizadas; QL original de 128 KB como destino obligatorio.
 
