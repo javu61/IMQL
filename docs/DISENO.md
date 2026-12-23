@@ -63,7 +63,7 @@ Si se confirman reglas aleatorias, el generador de partidas deberá poder utiliz
 | 01 | Compilación mínima común con GCC y xtc68 | Parcial: Hola Mundo validado; IMQL con xtc68 pendiente |
 | 02 | Formato de pantalla y primitivas gráficas equivalentes | Validado |
 | 03 | Sprites monocromos con máscaras y borrado correcto | Cerrada |
-| 04 | Una habitación de prueba | Siguiente |
+| 04 | Una habitación de prueba | En curso |
 | 05 | Jugador, movimiento, salto y colisiones | - |
 | 06 | Ascensores y conexiones | - |
 | 07 | Robots y muerte | - |
