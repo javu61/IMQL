@@ -59,7 +59,7 @@ El PC puede reservar un framebuffer propio de 32 KB; **eso no autoriza a reserva
 - Mapear eventos SDL2 a un estado lógico de teclas, compatible con `plat_keys()`.
 - Separar pulsaciones nuevas de teclas mantenidas cuando el juego lo requiera.
 - Implementar un pitido simple detrás de `plat_beep()`; no incluir audio digitalizado.
-- Usar `SDL_GetPerformanceCounter()` y `SDL_GetPerformanceFrequency()` solo para completar `GAME_CYCLE_MS` en la espera final; el tick lógico no consulta el reloj.
+- Marcar el inicio con `plat_cycle_begin()` y usar `SDL_GetPerformanceCounter()` y `SDL_GetPerformanceFrequency()` para esperar solo el resto de `GAME_CYCLE_MS`; el tick lógico no consulta el reloj.
 - Tomar **50 Hz / 20 ms** como referencia inicial del ciclo, no como garantía de rendimiento en el QL.
 
 La plataforma PC **no debe introducir reglas de juego propias**; solo adapta hardware y servicios.

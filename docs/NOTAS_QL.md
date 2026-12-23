@@ -66,11 +66,11 @@ La capa QL consulta **estado de teclas** mediante `plat_keys()`, sin depender de
 
 ## 6. Temporización
 
-El bucle común ejecuta un **tick** lógico de **20 ms** y completa cada **ciclo** con `plat_wait_cycle()` al final. La física no lee el reloj de la plataforma. En QL, `plat_init()` registra una rutina con `MT.LPOLL`, el polling de 50/60 Hz documentado por QDOS; la rutina solo incrementa un contador volátil de 32 bits y `plat_wait_cycle()` se sincroniza con ese contador. Al cerrar se retira con `MT.RPOLL`.
+El bucle común ejecuta un **tick** lógico de **20 ms**. `plat_cycle_begin()` marca el inicio y `plat_wait_cycle()` espera solo el tiempo restante. La física no lee el reloj de la plataforma. En QL, `plat_init()` registra una rutina con `MT.LPOLL`, el polling de 50/60 Hz documentado por QDOS; la rutina solo incrementa un contador volátil de 32 bits. El inicio se sincroniza con ese evento y la espera final se basa en la diferencia de eventos. Al cerrar se retira con `MT.RPOLL`.
 
-El objetivo es el QL PAL de **50 Hz**, equivalente a un ciclo de 20 ms. El polling QDOS también puede ser de 60 Hz según el sistema/video; en ese caso hará falta ajustar la sincronización y validarlo. No se utiliza `MT.RCLCK` para la física porque devuelve segundos y no proporciona resolución de milisegundos. `SV_RAND` (`$2E`) es un número aleatorio y **no** es el contador de 50 Hz; la antigua dirección `$2802E` se ha retirado.
+El objetivo es el QL PAL de **50 Hz**, equivalente a un ciclo de 20 ms. El polling QDOS también puede ser de 60 Hz según el sistema/video; en ese caso hará falta ajustar la sincronización y validarlo. Si el trabajo supera el ciclo no hay espera final y el juego puede ralentizarse ligeramente. No se utiliza `MT.RCLCK` para la física porque devuelve segundos y no proporciona resolución de milisegundos. `SV_RAND` (`$2E`) es un número aleatorio y **no** es el contador de 50 Hz; la antigua dirección `$2802E` se ha retirado.
 
-La llamada desde C a la rutina de polling, su frecuencia real y la espera final deben validarse en Q-emuLator y QL físico. La compilación con stub no demuestra ese comportamiento. El parpadeo se tratará como trabajo independiente.
+La llamada desde C a la rutina de polling, su frecuencia real, la sincronización inicial y la espera final deben validarse en Q-emuLator y QL físico. La compilación con stub no demuestra ese comportamiento. El parpadeo se tratará como trabajo independiente.
 
 ## 7. Sonido
 
@@ -94,7 +94,7 @@ El borrador anterior documentaba pruebas con QEMU m68k y escritura en `0x20000`;
 
 1. Compilar el código común existente con C68.
 2. Verificar la base del framebuffer, el modo gráfico y la igualdad de los volcados raw de la fase 1.
-3. Validar en Q-emuLator y QL físico el teclado, el polling `MT.LPOLL`, la duración real del ciclo y el pitido; no usar `SV_RAND` como reloj.
+3. Validar en Q-emuLator y QL físico el teclado, el polling `MT.LPOLL`, la sincronización y duración real del ciclo y el pitido; no usar `SV_RAND` como reloj.
 4. Medir memoria y rendimiento en el QL de 128 KB.
 5. Determinar soporte de almacenamiento y carga de habitaciones.
 

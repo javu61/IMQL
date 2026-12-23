@@ -32,7 +32,9 @@ void plat_present(void);
 /* Teclas pulsadas ahora mismo (estado, no eventos). */
 u16  plat_keys(void);
 
-/* Espera final para completar el ciclo de GAME_CYCLE_MS. */
+void plat_cycle_begin(void);
+
+/* Espera solo el tiempo restante para completar GAME_CYCLE_MS. */
 void plat_wait_cycle(void);
 
 /* Pitido: pitch 0..255 (como BEEP del QL), duracion en fotogramas. */

@@ -61,11 +61,11 @@ El bucle común ejecuta **un tick por ciclo**:
 
 1. Lee la entrada y detecta las pulsaciones nuevas.
 2. Actualiza una vez al jugador, los robots, los rayos, los elevadores y los demás elementos móviles.
-3. Resuelve colisiones y transiciones.
+3. Detecta y resuelve colisiones; procesa transiciones y demás eventos.
 4. Presenta la pantalla.
-5. Espera al final hasta completar el ciclo.
+5. Calcula el tiempo transcurrido desde el inicio y espera solo lo que falte para completar el ciclo.
 
-**Tick** es el paso lógico fijo de `GAME_TICK_MS`, actualmente **20 ms** (50 ticks por segundo). **Ciclo** es la iteración completa del bucle: tick, presentación y espera final, con una duración objetivo de `GAME_CYCLE_MS`, también **20 ms**. La espera final es mayor en PC porque su trabajo dura menos; en QL será menor porque el trabajo dura más. La física no depende del tiempo que tarde el dibujado.
+**Tick** es el paso lógico fijo de `GAME_TICK_MS`, actualmente **20 ms** (50 ticks por segundo). **Ciclo** es la iteración completa del bucle: marca de inicio, tick, presentación y espera del tiempo restante, con una duración objetivo de `GAME_CYCLE_MS`, también **20 ms**. La espera final es mayor en PC porque su trabajo dura menos; en QL será menor porque el trabajo dura más. Si el trabajo supera el ciclo no hay pausa final y el juego puede ralentizarse ligeramente. La física no consulta el reloj: avanza por ticks.
 
 En la terminología habitual de los motores, el tick se conoce como *fixed timestep* y la iteración de presentación como *frame*; la espera para regular su duración se conoce como *frame pacing*. En la documentación del proyecto se utilizan las palabras **tick** y **ciclo**.
 

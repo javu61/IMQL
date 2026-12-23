@@ -448,13 +448,59 @@ void game_init(u8 *fb)
     set_room(0, 136, 56, fb);
 }
 
+static void resolve_horizontal_collision(i16 *nx)
+{
+    if (sprite_collides(*nx, sprite_y)) {
+        *nx = sprite_x;
+        player_vx = 0;
+    }
+}
+
+static void resolve_vertical_collisions(i16 *nx, i16 *ny, i16 old_y, i16 dy)
+{
+    int i;
+
+    if (!player_on_ground) {
+        if (dy != 0) {
+            for (i = 0; i < room_solid_count; ++i) {
+                if (sprite_overlaps(*nx, *ny, &room_solids[i])) {
+                    if (dy > 0 && old_y + SPRITE_H <= room_solids[i].y) {
+                        *ny = (i16)(room_solids[i].y - SPRITE_H);
+                        player_vx = 0;
+                        player_vy = 0;
+                        player_on_ground = 1;
+                    } else if (dy < 0 && old_y >= room_solids[i].y + room_solids[i].h) {
+                        *ny = (i16)(room_solids[i].y + room_solids[i].h);
+                        player_vy = 0;
+                    } else {
+                        *ny = old_y;
+                        player_vy = 0;
+                    }
+                    player_y_fixed = (i16)(*ny * FIXED_SCALE);
+                    break;
+                }
+            }
+        }
+        if (*ny < ROOM_TOP) {
+            *ny = ROOM_TOP;
+            player_y_fixed = (i16)(*ny * FIXED_SCALE);
+        }
+        if (*ny > ROOM_BOTTOM - SPRITE_H + 1) {
+            *ny = (i16)(ROOM_BOTTOM - SPRITE_H + 1);
+            player_y_fixed = (i16)(*ny * FIXED_SCALE);
+        }
+        if (player_on_ground) {
+            player_y_fixed = (i16)(*ny * FIXED_SCALE);
+        }
+    }
+}
+
 void game_tick(u8 *fb, u16 keys)
 {
     i16 nx;
     i16 ny;
     i16 old_y;
     i16 dy;
-    int i;
     u16 vertical;
     u16 pressed;
 
@@ -478,6 +524,7 @@ void game_tick(u8 *fb, u16 keys)
     nx = sprite_x;
     ny = sprite_y;
     old_y = sprite_y;
+    dy = 0;
 
     if (player_on_ground) {
         if (keys & KEY_LEFT) {
@@ -495,10 +542,7 @@ void game_tick(u8 *fb, u16 keys)
     if (nx > ROOM_RIGHT - FB_SPRITE_W + 1) {
         nx = ROOM_RIGHT - FB_SPRITE_W + 1;
     }
-    if (sprite_collides(nx, sprite_y)) {
-        nx = sprite_x;
-        player_vx = 0;
-    }
+    resolve_horizontal_collision(&nx);
 
     if (player_on_ground) {
         if (!sprite_supported(nx, sprite_y)) {
@@ -514,38 +558,8 @@ void game_tick(u8 *fb, u16 keys)
         player_vy = (i16)(player_vy + GRAVITY);
         ny = fixed_to_pixels(player_y_fixed);
         dy = (i16)(ny - old_y);
-        if (dy != 0) {
-            for (i = 0; i < room_solid_count; ++i) {
-                if (sprite_overlaps(nx, ny, &room_solids[i])) {
-                    if (dy > 0 && old_y + SPRITE_H <= room_solids[i].y) {
-                        ny = room_solids[i].y - SPRITE_H;
-                        player_vx = 0;
-                        player_vy = 0;
-                        player_on_ground = 1;
-                    } else if (dy < 0 && old_y >= room_solids[i].y + room_solids[i].h) {
-                        ny = room_solids[i].y + room_solids[i].h;
-                        player_vy = 0;
-                    } else {
-                        ny = old_y;
-                        player_vy = 0;
-                    }
-                    player_y_fixed = (i16)(ny * FIXED_SCALE);
-                    break;
-                }
-            }
-        }
-        if (ny < ROOM_TOP) {
-            ny = ROOM_TOP;
-            player_y_fixed = (i16)(ny * FIXED_SCALE);
-        }
-        if (ny > ROOM_BOTTOM - SPRITE_H + 1) {
-            ny = ROOM_BOTTOM - SPRITE_H + 1;
-            player_y_fixed = (i16)(ny * FIXED_SCALE);
-        }
-        if (player_on_ground) {
-            player_y_fixed = (i16)(ny * FIXED_SCALE);
-        }
     }
+    resolve_vertical_collisions(&nx, &ny, old_y, dy);
 
     move_sprite(fb, nx, ny);
 }
@@ -578,6 +592,7 @@ void game_run(void)
     plat_present();
 
     for (;;) {
+        plat_cycle_begin();
         keys = plat_keys();
         if (keys & KEY_QUIT) {
             break;

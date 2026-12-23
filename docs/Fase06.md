@@ -12,7 +12,7 @@
 - Transporte del jugador cuando está apoyado sobre el elevador.
 - Segunda sala conservada para las transiciones laterales ya probadas; la entrada de retorno a la primera queda en `(104,116)`.
 - Controles y física de la fase 5, sin control horizontal en el aire.
-- Bucle común de un tick por ciclo, con presentación y espera final para completar 20 ms.
+- Bucle común de un tick por ciclo, con marca de inicio, colisiones y espera del tiempo restante para completar 20 ms.
 - Presentación QL modo 8 y demostración determinista en PC; lectura de teclado real en QL.
 
 ## Regla de movimiento de los elevadores
@@ -28,7 +28,7 @@ El movimiento es continuo y se interpola en punto fijo por tick, sin salto insta
 
 Mantener la tecla no repite el trayecto. Hay que soltarla y pulsar de nuevo para continuar. Si se pulsan ambas direcciones a la vez o el jugador está en el aire, el elevador no se mueve.
 
-Cada iteración del bucle ejecuta un tick y termina con `plat_wait_cycle()`. El tick dura 20 ms como referencia y el ciclo completo tiene ese mismo objetivo de duración; la espera final se adapta al trabajo de cada plataforma. Los robots, rayos y demás elementos móviles utilizarán el mismo tick cuando se incorporen.
+Cada iteración comienza con `plat_cycle_begin()` y termina con `plat_wait_cycle()`. El tick dura 20 ms como referencia; la espera final es solo la diferencia entre ese objetivo y el trabajo realizado. Si el dibujado supera 20 ms no hay pausa y el juego puede ir algo más lento. Las colisiones se resuelven antes de presentar; los robots, rayos y demás elementos móviles utilizarán el mismo tick cuando se incorporen.
 
 Las paradas resultantes de `graficos/sala_pruebas.png` son:
 
@@ -53,7 +53,7 @@ Las paradas resultantes de `graficos/sala_pruebas.png` son:
 3. Detectar pulsaciones nuevas de subida/bajada y animar el trayecto por ticks para no repetirlo mientras la tecla permanezca pulsada.
 4. Mantener el estado de habitación activa y las posiciones de entrada/salida.
 5. Actualizar la demostración para probar los trayectos y conservando las pruebas de colisiones de la fase 5.
-6. Completar cada ciclo con la espera final de la plataforma, sin usar su reloj para avanzar la física.
+6. Marcar el inicio de cada ciclo y esperar solo el tiempo restante, sin usar el reloj de la plataforma para avanzar la física.
 7. Validar C89, raw PC, pruebas de ticks y sintaxis QL; no dar por válida la ejecución física sin probarla.
 
 ## Criterios de cierre
@@ -70,9 +70,9 @@ Las paradas resultantes de `graficos/sala_pruebas.png` son:
 - Compilación estricta C89 de `game/fb.c` y `game/game.c`.
 - Build PC con stub SDL y generación de un raw de 32 768 bytes.
 - Prueba directa de los trayectos con reloj de ticks: 75 ticks por nivel y 150 ticks al recorrer dos niveles, interpolación en cada tick, paradas 4, 3, 2 y 2, saltos sobre niveles sin plataforma, bloqueo por suelo/techo, pulsación mantenida, jugador en el aire y transiciones bidireccionales.
-- Prueba PC con reloj controlado de `plat_wait_cycle()`: la espera final se reduce cuando aumenta el trabajo y un ciclo tardío se resincroniza.
+- Prueba PC con reloj controlado de `plat_cycle_begin()` y `plat_wait_cycle()`: la espera final se reduce cuando aumenta el trabajo y un ciclo tardío no añade pausa.
 - Regresiones de inercia, control en el aire y colisiones aleatorias de la fase 5.
-- Sintaxis QL con stub QDOS, prueba del mapeo de teclado y prueba del contador modular de `MT.LPOLL`.
+- Sintaxis QL con stub QDOS, prueba del mapeo de teclado y pruebas del contador modular, la espera bloqueante y la sincronización de `MT.LPOLL` con eventos ficticios.
 - La compilación xtc68 real, la comparación raw con QL y la validación en Q-emuLator/QL físico siguen pendientes; la lentitud QL se difiere a la fase 11.
 
 ## Resultado de la implementación
@@ -80,6 +80,6 @@ Las paradas resultantes de `graficos/sala_pruebas.png` son:
 - `game/game.c` contiene la habitación de referencia simplificada y la segunda sala de conexión.
 - Los elevadores calculan su siguiente parada a partir de los suelos estáticos: hueco libre, plataforma contigua y ausencia de bloqueos intermedios.
 - La demo de 240 ticks camina hasta el elevador superior izquierdo, inicia un descenso continuo hasta el siguiente piso contiguo y después se desplaza hacia la derecha.
-- El bucle común usa `game_tick()` y termina cada ciclo con `plat_wait_cycle()`; los elevadores no dependen de la frecuencia de dibujado.
+- El bucle común usa `game_tick()`, marca el inicio con `plat_cycle_begin()` y termina con `plat_wait_cycle()`; los elevadores no consultan el reloj.
 - El raw generado en PC tiene 32 768 bytes; su comparación con QL físico queda pendiente.
 - Los fuentes todavía no se archivan en `fase 6/` porque la fase está en curso.
