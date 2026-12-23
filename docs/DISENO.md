@@ -53,15 +53,38 @@ Acciones lógicas previstas: izquierda, derecha, arriba, abajo, acción/salto, p
 
 **Decidido para la fase 5:** los cursores solo cambian la velocidad horizontal en el suelo. Durante el salto o la caída se conserva la inercia del despegue y las pulsaciones de izquierda/derecha se ignoran.
 
-**Decidido para la fase 6:** si el jugador está apoyado sobre un ascensor, `ARRIBA` o `ABAJO` lo desplaza hasta el siguiente piso contiguo accesible por pulsación nueva. Puede atravesar varios niveles si el hueco continúa pero no hay plataforma contigua; se detiene ante un suelo o techo que impida pasar. Mantener la tecla no continúa el recorrido; hay que soltarla y pulsar de nuevo. Si ambas teclas se pulsan a la vez o el jugador está en el aire, no se mueve el ascensor.
-
 El sonido inicial consistirá en **pitidos simples**. No se utilizará audio digitalizado ni se exigirá hardware sonoro adicional.
 
-## 6. Aleatoriedad y reproducibilidad
+## 6. Ascensores
+
+Los ascensores son elementos móviles de la habitación de referencia `graficos/sala_pruebas.png`. Su comportamiento forma parte del diseño permanente, no solo de la implementación de la fase 6.
+
+### Regla de movimiento
+
+- Solo se acciona cuando el jugador está apoyado sobre el ascensor.
+- `ARRIBA` o `ABAJO` produce un trayecto hasta el siguiente piso contiguo accesible por pulsación nueva.
+- Si el ascensor cabe en el hueco pero no hay una plataforma contigua, se continúa buscando; por eso puede recorrer varios niveles.
+- Si un suelo o techo intersecta el hueco o el recorrido completo antes de encontrar esa plataforma, el movimiento se bloquea: no se traspasan suelos ni techos.
+- Mantener la tecla no repite el trayecto. Hay que soltarla y pulsar de nuevo para continuar.
+- Si se pulsan ambas direcciones a la vez o el jugador está en el aire, el ascensor no se mueve.
+- El jugador viaja con el ascensor solo mientras está apoyado sobre él.
+
+### Paradas de la habitación de referencia
+
+Las coordenadas son lógicas; cada fila indica la X del ascensor y los valores Y de sus paradas.
+
+| Ascensor | X | Paradas Y | Número |
+|---|---:|---|---:|
+| Derecho | `440` | `64, 124, 188, 244` | 4 |
+| Superior izquierdo | `64` | `64, 124, 188` | 3 |
+| Extremo izquierdo | `24` | `188, 244` | 2 |
+| Central | `296` | `156, 220` | 2 |
+
+## 7. Aleatoriedad y reproducibilidad
 
 Si se confirman reglas aleatorias, el generador de partidas deberá poder utilizar una **semilla fija durante las pruebas** para reproducir distribución de habitaciones, objetos y robots en PC y QL. En el juego final podrá elegirse una semilla variable. El algoritmo deberá ser portable y de coste moderado para el 68008.
 
-## 7. Fases de desarrollo
+## 8. Fases de desarrollo
 
 | Fase | Resultado verificable | Estado |
 |---|---|
@@ -80,13 +103,13 @@ Si se confirman reglas aleatorias, el generador de partidas deberá poder utiliz
 
 Cada fase debe funcionar en PC y compilar para QL antes de considerarse cerrada. Las pruebas de memoria y rendimiento en hardware real se introducirán cuanto antes.
 
-## 8. Proceso de cada fase
+## 9. Proceso de cada fase
 
 1. Creación de un documento docs/FaseX.md con lo que se va a hacer en la fase
 2. Desarrollo y validación hasta que no haya errores
 3. Una vez cerrado el código, se cierra la fase copiando los fuentes a un directorio faseX antes de continuar con la siguiente fase, por si hay que volver atrás en un momento dado.
 
-## 9. Decisiones y cuestiones abiertas
+## 10. Decisiones y cuestiones abiertas
 
 **Decidido:** port de la versión del Spectrum con presentación en color mediante QL modo 8; motor común en C; sin voces digitalizadas; QL original de 128 KB como destino obligatorio.
 
