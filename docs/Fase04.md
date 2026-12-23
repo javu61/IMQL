@@ -1,6 +1,6 @@
 # Fase 4: Una habitación de prueba
 
-**Estado:** implementación PC verificada; validación QL pendiente
+**Estado:** cerrada; fuentes archivados en `fase 4/`; validación QL física pendiente para la fase 11
 
 **Objetivo:** disponer de una habitación gráfica de prueba con paredes, suelo y plataformas, y comprobar que el sprite puede moverse por ella sin alterar incorrectamente el fondo.
 
@@ -40,4 +40,5 @@ No se incluyen física de colisiones, saltos, ascensores, conexiones entre salas
 - El sprite conserva su máscara y restaura correctamente el escenario al moverse.
 - Los raw PC de los fotogramas 0, 30, 60, 90 y 120 coinciden con el modelo independiente de la habitación.
 - El raw inicial y final son idénticos; checksum `538752`.
-- Falta ejecutar QL y comparar su raw; los fuentes todavía no se archivan porque la fase está en curso.
+- Los fuentes comunes de esta fase se han archivado en `fase 4/`.
+- Falta ejecutar QL y comparar su raw; la validación en QL físico queda para la fase 11.
