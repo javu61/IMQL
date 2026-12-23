@@ -13,6 +13,11 @@
 #include "platform.h"
 #include "fb.h"
 
+/*
+ * HIPOTESIS A VERIFICAR EN EL QL FISICO: la pantalla (modo 4, 32 KB) empieza
+ * en 0x20000. Es el valor habitual, pero no esta comprobado; verificarlo
+ * (p. ej. con SCR_BASE/consulta del sistema) antes de fiarse de el.
+ */
 #define SCREEN_BASE ((u8 *)0x20000L)
 
 /* Iteraciones del bucle de espera por fotograma. Aproximado. */

@@ -4,13 +4,25 @@ setlocal
 rem Compila la version QL de IMQL con xtc68 (C:\xtc68) y deja el ejecutable
 rem listo para Q-emuLator / QPC2.
 rem
-rem Uso:   xtc68\compilar.bat [directorio_destino]
-rem Salida: build\ql\imql_bin   (se copia ademas a directorio_destino si se indica)
+rem Uso:   xtc68\compilar.bat [hola] [directorio_destino]
+rem   sin "hola": compila el juego      -> build\ql\imql_bin
+rem   con "hola": compila hola\hola.c   -> build\ql\hola_bin
+rem   directorio_destino (opcional): se copia ahi el _bin.
 rem Se puede lanzar desde cualquier directorio.
+rem Ruta del compilador: variable XTC68 (por defecto C:\xtc68).
 
-rem Entorno xtc68
-set "PATH=C:\xtc68\bin;%PATH%"
-set "QDOS=C:\xtc68\share\qdos"
+if "%XTC68%"=="" set "XTC68=C:\xtc68"
+set "PATH=%XTC68%\bin;%PATH%"
+set "QDOS=%XTC68%\share\qdos"
+
+set "NOMBRE=imql"
+set "FUENTES=game\fb.c game\game.c platform_ql\platform_ql.c"
+set "DESTINO=%~1"
+if /i "%~1"=="hola" (
+    set "NOMBRE=hola"
+    set "FUENTES=hola\hola.c"
+    set "DESTINO=%~2"
+)
 
 rem Raiz del repositorio (este .bat esta en xtc68\)
 pushd "%~dp0.."
@@ -22,8 +34,8 @@ if errorlevel 1 (
 if not exist "build\ql\" mkdir "build\ql"
 
 rem Fuentes: codigo comun (game\) + capa QL. Ver docs\NOTAS_QL.md.
-echo Compilando IMQL para QL...
-qcc -O -Igame -o "build\ql\imql" game\fb.c game\game.c platform_ql\platform_ql.c
+echo Compilando %NOMBRE% para QL...
+qcc -O -Igame -o "build\ql\%NOMBRE%" %FUENTES%
 if errorlevel 1 (
     echo ERROR: Fallo la compilacion.
     popd
@@ -32,7 +44,7 @@ if errorlevel 1 (
 
 rem Cabecera Q-emuLator y eliminacion del trailer XTcc
 echo Convirtiendo...
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "xtc68\Convert-QDOS.ps1" "build\ql\imql" "build\ql\imql_bin"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "xtc68\Convert-QDOS.ps1" "build\ql\%NOMBRE%" "build\ql\%NOMBRE%_bin"
 if errorlevel 1 (
     echo ERROR: Fallo la conversion.
     popd
@@ -40,24 +52,24 @@ if errorlevel 1 (
 )
 
 rem Copia opcional al directorio que el emulador ve como unidad
-if not "%~1"=="" (
-    if not exist "%~1\" (
-        echo ERROR: El directorio de destino no existe: %~1
+if not "%DESTINO%"=="" (
+    if not exist "%DESTINO%\" (
+        echo ERROR: El directorio de destino no existe: %DESTINO%
         popd
         exit /b 1
     )
-    copy /Y "build\ql\imql_bin" "%~1\" >nul
+    copy /Y "build\ql\%NOMBRE%_bin" "%DESTINO%\" >nul
     if errorlevel 1 (
         echo ERROR: No se pudo copiar el ejecutable.
         popd
         exit /b 1
     )
-    echo Copiado a %~1\imql_bin
+    echo Copiado a %DESTINO%\%NOMBRE%_bin
 )
 
 echo.
-echo Compilacion completada: build\ql\imql_bin
-echo En el QL: EXEC_W MDV1_imql_bin  (ajusta el nombre de unidad)
+echo Compilacion completada: build\ql\%NOMBRE%_bin
+echo En el QL: EXEC_W MDV1_%NOMBRE%_bin  (ajusta el nombre de unidad)
 
 popd
 endlocal

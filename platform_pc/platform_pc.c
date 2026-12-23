@@ -17,7 +17,7 @@
 #include "fb.h"
 
 static u16 fb_words[FB_SIZE / 2];            /* alineado a 2 */
-static u32 pixels[FB_W * FB_H];
+static Uint32 pixels[FB_W * FB_H];
 
 static SDL_Window   *win;
 static SDL_Renderer *ren;
@@ -32,7 +32,7 @@ static int    demo;
 static const char *dump_path;
 
 /* negro, rojo, verde, blanco (0xAARRGGBB) */
-static const u32 palette[4] = {
+static const Uint32 palette[4] = {
     0xFF000000u, 0xFFFF0000u, 0xFF00FF00u, 0xFFFFFFFFu
 };
 
@@ -40,7 +40,7 @@ static void convert(void)
 {
     const u8 *fb = (const u8 *)fb_words;
     int y, xb, bit;
-    u32 *dst = pixels;
+    Uint32 *dst = pixels;
 
     for (y = 0; y < FB_H; y++) {
         for (xb = 0; xb < FB_W / 8; xb++) {
@@ -100,7 +100,7 @@ static void dump_pgm(const char *path)
     convert();
     fprintf(f, "P5\n%d %d\n255\n", FB_W, FB_H);
     for (i = 0; i < FB_W * FB_H; i++) {
-        u32 p = pixels[i];
+        Uint32 p = pixels[i];
         unsigned char g = (unsigned char)(((p >> 16) & 0xFF) * 3 / 10 +
                                           ((p >> 8) & 0xFF) * 6 / 10 +
                                           (p & 0xFF) / 10);
@@ -128,7 +128,7 @@ u8 *plat_fb(void)
 void plat_present(void)
 {
     convert();
-    SDL_UpdateTexture(tex, NULL, pixels, FB_W * (int)sizeof(u32));
+    SDL_UpdateTexture(tex, NULL, pixels, FB_W * (int)sizeof(Uint32));
     SDL_RenderClear(ren);
     SDL_RenderCopy(ren, tex, NULL, NULL);
     SDL_RenderPresent(ren);

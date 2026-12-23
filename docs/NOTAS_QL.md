@@ -89,3 +89,5 @@ El borrador anterior documentaba pruebas con QEMU m68k y escritura en `0x20000`;
 5. Determinar soporte de almacenamiento y carga de habitaciones.
 
 **Compilación actual:** `xtc68\compilar.bat [destino]` compila `game/` + `platform_ql/` con `qcc -O -Igame` y genera `build\ql\imql_bin` con `xtc68\Convert-QDOS.ps1`. Pendiente de validar el multifichero y `-I` con xtc68.
+
+**Fase 0 (prueba del sistema):** `make hola` (PC y QL) y `make ql` (PC debug + `build\ql\imql_bin`). Directorio opcional de copia: `make ql QL_DIR=C:/emu/mdv1` (barras normales). Ruta del compilador: variable `XTC68` (por defecto `C:\xtc68`). Con `compilar.bat` a mano: `xtc68\compilar.bat [hola] [destino]`; una ruta relativa de destino cuenta desde la raíz del repositorio.

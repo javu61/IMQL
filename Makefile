@@ -9,8 +9,14 @@
 #   make test           prueba sin ventana: guion de teclas + imagen PGM
 #   make clean
 #
-# La version QL NO se compila con este Makefile: usa xtc68 (xtc68/compilar.bat,
-# ver docs/NOTAS_QL.md).
+#   make ql             PC debug + QL: genera build/ql/imql_bin (via xtc68)
+#   make hola           Hola Mundo PC (build/hola/hola.exe) y QL (hola_bin)
+#   make todo           debug + release + QL
+#   make ql QL_DIR=C:/emu/mdv1   ademas copia los _bin a esa carpeta
+#
+# La parte QL se compila con xtc68 llamando a xtc68/compilar.bat, asi que solo
+# funciona en Windows (desde MSYS2). Ver docs/NOTAS_QL.md. Compilador:
+# variable de entorno XTC68 (por defecto C:\xtc68).
 
 CC         ?= gcc
 PKG_CONFIG ?= pkg-config
@@ -85,9 +91,11 @@ $(REL_BIN): $(REL_OBJS)
 	$(CC) $^ -o $@ $(RELEASE_LIBS)
 
 # --- objetivos -----------------------------------------------------------------
-.PHONY: all debug release check-release run test clean
+.PHONY: all todo debug release check-release run test clean ql QL hola hola-pc hola-ql
 
 all: debug
+
+todo: debug release ql
 
 debug: $(DBG_BIN)
 
@@ -113,3 +121,27 @@ test: debug
 
 clean:
 	rm -rf $(BUILD)
+
+# --- QL (xtc68) ------------------------------------------------------------------
+ifeq ($(OS),Windows_NT)
+QL_BUILD = cmd.exe //c "xtc68\compilar.bat $(1) $(QL_DIR)"
+else
+QL_BUILD = @echo "ERROR: la compilacion QL (xtc68) solo funciona en Windows" && false
+endif
+
+# Compila el juego para QL (el PC debug ya se genera con "make debug").
+ql: debug
+	$(call QL_BUILD,)
+
+QL: ql
+
+# --- Hola Mundo (prueba de la cadena) -------------------------------------------
+hola-pc: hola/hola.c
+	@mkdir -p $(BUILD)/hola
+	$(CC) -std=c89 -pedantic -Wall -Wextra hola/hola.c -o $(BUILD)/hola/hola$(EXE)
+	$(BUILD)/hola/hola$(EXE)
+
+hola-ql:
+	$(call QL_BUILD,hola)
+
+hola: hola-pc hola-ql
