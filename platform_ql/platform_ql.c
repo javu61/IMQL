@@ -9,6 +9,7 @@
  *
  * Pendiente: seleccionar el modo 4 (512x256) explicitamente, sin depender de F1.
  */
+#include <qdos.h>
 #include "game.h"
 #include "platform.h"
 #include "fb.h"
@@ -27,6 +28,16 @@ static u16 frame;
 
 void plat_init(void)
 {
+    short mode = 4;     /* 4 = 512x256, 4 colores */
+    short type = -1;    /* -1 = no cambiar el tipo de monitor */
+
+    /*
+     * Seleccion explicita del modo 4 (NOTAS_QL: no depender de F1). Sin
+     * esto, el QL/emulador arranca en modo 8 (256x256, 8 colores) y el
+     * mismo contenido de memoria se interpreta distinto (colores y parpadeo).
+     * mt_dmode: trap #1 con D0 = $10.
+     */
+    mt_dmode(&mode, &type);
     frame = 0;
 }
 

@@ -5,7 +5,8 @@
 #   make debug          build/debug/imql(.exe)    simbolos, SDL2 dinamica
 #   make release        build/release/imql(.exe)  optimizado, enlace estatico
 #   make check-release  lista las DLL del release y falla si hay ajenas a Windows
-#   make run            compila el debug y lo ejecuta
+#   make run            compila el debug y lo ejecuta (cursores, Esc sale)
+#   make demo           igual, pero con el guion automatico de teclas
 #   make test           prueba sin ventana: guion de teclas + imagen PGM
 #   make clean
 #
@@ -91,7 +92,7 @@ $(REL_BIN): $(REL_OBJS)
 	$(CC) $^ -o $@ $(RELEASE_LIBS)
 
 # --- objetivos -----------------------------------------------------------------
-.PHONY: all todo debug release check-release run test clean ql QL hola hola-pc hola-ql
+.PHONY: demo all todo debug release check-release run test clean ql QL hola hola-pc hola-ql
 
 all: debug
 
@@ -114,6 +115,9 @@ check-release: release
 
 run: debug
 	$(DBG_BIN)
+
+demo: debug
+	$(DBG_BIN) --demo
 
 test: debug
 	SDL_VIDEODRIVER=dummy $(DBG_BIN) --demo --dump $(DBG_DIR)/demo.pgm
