@@ -33,6 +33,8 @@ Antes de convertir todos los recursos se probará una habitación y el personaje
 
 El motor utilizará recursos compactos y un formato de dibujo coherente con el framebuffer del QL. Se evitará duplicar fondos completos en RAM.
 
+**Referencia gráfica:** `graficos/ImpossibleMission.png` contiene el mapa completo del Spectrum con fondos de color fijo. Se utilizará para estudiar habitaciones, ascensores y conexiones; no implica adoptar color en el QL, que conserva su presentación monocroma.
+
 ## 4. Modelo del juego
 
 Se propone separar:
@@ -66,8 +68,8 @@ Si se confirman reglas aleatorias, el generador de partidas deberá poder utiliz
 | 02 | Formato de pantalla y primitivas gráficas equivalentes | Validado |
 | 03 | Sprites monocromos con máscaras y borrado correcto | Cerrada |
 | 04 | Una habitación de prueba | Cerrada |
-| 05 | Jugador, movimiento, salto y colisiones | En curso |
-| 06 | Ascensores y conexiones | - |
+| 05 | Jugador, movimiento, salto y colisiones | Cerrada |
+| 06 | Ascensores y conexiones | En curso |
 | 07 | Robots y muerte | - |
 | 08 | Mobiliario, búsqueda y objetos | - |
 | 09 | Mapa, generación y puzle | - |
