@@ -3,20 +3,20 @@
 
 #define SPRITE_H 8
 #define SPRITE_BG_SIZE (FB_SPRITE_W * SPRITE_H)
-#define DEMO_FRAMES 360
+#define DEMO_FRAMES 120
 #define MOVE_X 4
 #define GRAVITY 1
 #define JUMP_VY (-24)
 #define FIXED_SCALE 8
 #define ROOM_LEFT 17
 #define ROOM_RIGHT 494
-#define ROOM_TOP 17
-#define ROOM_BOTTOM 238
-#define ROOM1_SOLID_COUNT 5
+#define ROOM_TOP 16
+#define ROOM_BOTTOM 252
+#define ROOM1_STATIC_SOLID_COUNT 16
 #define ROOM2_SOLID_COUNT 5
-#define MAX_SOLIDS 6
-#define ELEVATOR_MIN_Y 96
-#define ELEVATOR_MAX_Y 160
+#define ROOM1_ELEVATOR_COUNT 4
+#define MAX_SOLIDS (ROOM1_STATIC_SOLID_COUNT + ROOM1_ELEVATOR_COUNT)
+#define ELEVATOR_FLOOR_COUNT 6
 
 typedef struct {
     i16 x;
@@ -25,12 +25,23 @@ typedef struct {
     i16 h;
 } RoomRect;
 
-static const RoomRect room1_solids[ROOM1_SOLID_COUNT] = {
-    {16, 224, 480, 8},
-    {48, 96, 160, 4},
-    {256, 160, 160, 4},
-    {320, 80, 128, 4},
-    {224, 96, 4, 64}
+static const RoomRect room1_solids[ROOM1_STATIC_SOLID_COUNT] = {
+    {16, 64, 48, 8},
+    {104, 64, 336, 8},
+    {480, 64, 16, 8},
+    {104, 124, 120, 8},
+    {384, 124, 56, 8},
+    {480, 124, 16, 8},
+    {336, 156, 48, 8},
+    {16, 188, 8, 8},
+    {104, 188, 120, 8},
+    {384, 188, 56, 8},
+    {480, 188, 16, 8},
+    {336, 220, 48, 8},
+    {16, 244, 8, 8},
+    {64, 244, 160, 8},
+    {384, 244, 56, 8},
+    {480, 244, 16, 8}
 };
 
 static const RoomRect room2_solids[ROOM2_SOLID_COUNT] = {
@@ -49,11 +60,24 @@ static const u8 sprite_mask[SPRITE_H] = {
     0x18, 0x3C, 0x7E, 0xFF, 0xFF, 0x7E, 0x3C, 0x18
 };
 
-static RoomRect elevator = {24, 96, 24, 4};
-static i16 elevator_direction;
+static const i16 elevator_floor_y[ELEVATOR_FLOOR_COUNT] = {
+    64, 124, 156, 188, 220, 244
+};
+
+static RoomRect elevators[ROOM1_ELEVATOR_COUNT] = {
+    {64, 64, 40, 8},
+    {440, 64, 40, 8},
+    {296, 156, 40, 8},
+    {24, 188, 40, 8}
+};
+
+static const u8 elevator_initial_floor[ROOM1_ELEVATOR_COUNT] = {0, 0, 2, 3};
+static u8 elevator_floor[ROOM1_ELEVATOR_COUNT];
+
 static u8 current_room;
 static RoomRect room_solids[MAX_SOLIDS];
 static int room_solid_count;
+static int room_static_count;
 static i16 sprite_x;
 static i16 sprite_y;
 static i16 player_vx;
@@ -61,6 +85,7 @@ static i16 player_vy;
 static i16 player_y_fixed;
 static int player_on_ground;
 static u8 sprite_background[SPRITE_BG_SIZE];
+static u16 previous_vertical;
 
 static void load_room(u8 room)
 {
@@ -68,36 +93,86 @@ static void load_room(u8 room)
 
     current_room = room;
     if (room == 0) {
-        for (i = 0; i < ROOM1_SOLID_COUNT; ++i) {
+        for (i = 0; i < ROOM1_STATIC_SOLID_COUNT; ++i) {
             room_solids[i] = room1_solids[i];
         }
-        room_solid_count = ROOM1_SOLID_COUNT;
-        room_solids[room_solid_count] = elevator;
-        ++room_solid_count;
+        room_static_count = ROOM1_STATIC_SOLID_COUNT;
+        room_solid_count = room_static_count;
+        for (i = 0; i < ROOM1_ELEVATOR_COUNT; ++i) {
+            room_solids[room_solid_count] = elevators[i];
+            ++room_solid_count;
+        }
     } else {
         for (i = 0; i < ROOM2_SOLID_COUNT; ++i) {
             room_solids[i] = room2_solids[i];
         }
-        room_solid_count = ROOM2_SOLID_COUNT;
+        room_static_count = ROOM2_SOLID_COUNT;
+        room_solid_count = room_static_count;
     }
+}
+
+static void draw_wall(u8 *fb, i16 x, i16 y, i16 w, i16 h)
+{
+    i16 yy;
+
+    fb_rect(fb, x, y, w, h, COL_YELLOW);
+    for (yy = (i16)(y + 4); yy < y + h; yy = (i16)(yy + 16)) {
+        fb_rect(fb, x, yy, w, 4, COL_BLACK);
+    }
+    fb_hline(fb, x, y, w, COL_WHITE);
+}
+
+static void draw_platform(u8 *fb, i16 x, i16 y, i16 w, i16 h)
+{
+    i16 xx;
+
+    fb_rect(fb, x, y, w, h, COL_YELLOW);
+    if (h > 2) {
+        for (xx = (i16)(x + 4); xx < x + w - 4; xx = (i16)(xx + 16)) {
+            fb_rect(fb, xx, (i16)(y + 1), 8, (i16)(h - 2), COL_BLACK);
+        }
+    }
+    fb_hline(fb, x, y, w, COL_WHITE);
+}
+
+static void draw_elevator(u8 *fb, const RoomRect *r)
+{
+    i16 i;
+    i16 j;
+
+    fb_rect(fb, r->x, r->y, r->w, r->h, COL_YELLOW);
+    for (j = 0; j < r->h; ++j) {
+        for (i = 0; i < r->w; ++i) {
+            if (((i + j) & 7) < 2) {
+                fb_pset(fb, (i16)(r->x + i), (i16)(r->y + j), COL_BLACK);
+            }
+        }
+    }
+    fb_hline(fb, r->x, r->y, r->w, COL_WHITE);
 }
 
 static void draw_room(u8 *fb)
 {
-    fb_clear(fb);
-    fb_frame(fb, 16, 16, 480, 224, COL_WHITE);
-    fb_rect(fb, 16, 224, 480, 8, COL_WHITE);
+    int i;
+
+    fb_fill(fb, COL_CYAN);
+    fb_hline(fb, 0, 0, FB_W, COL_BLACK);
+    fb_hline(fb, 0, FB_H - 1, FB_W, COL_BLACK);
+    draw_wall(fb, 0, 16, 16, 236);
+    draw_wall(fb, 496, 16, 16, 236);
+    for (i = 0; i < room_static_count; ++i) {
+        if (room_solids[i].w <= 8 && room_solids[i].h > 8) {
+            draw_wall(fb, room_solids[i].x, room_solids[i].y,
+                      room_solids[i].w, room_solids[i].h);
+        } else {
+            draw_platform(fb, room_solids[i].x, room_solids[i].y,
+                          room_solids[i].w, room_solids[i].h);
+        }
+    }
     if (current_room == 0) {
-        fb_rect(fb, 48, 96, 160, 4, COL_WHITE);
-        fb_rect(fb, 256, 160, 160, 4, COL_WHITE);
-        fb_rect(fb, 320, 80, 128, 4, COL_WHITE);
-        fb_rect(fb, 224, 96, 4, 64, COL_WHITE);
-        fb_rect(fb, elevator.x, elevator.y, elevator.w, elevator.h, COL_WHITE);
-    } else {
-        fb_rect(fb, 64, 128, 128, 4, COL_WHITE);
-        fb_rect(fb, 288, 96, 128, 4, COL_WHITE);
-        fb_rect(fb, 384, 176, 96, 4, COL_WHITE);
-        fb_rect(fb, 224, 128, 4, 64, COL_WHITE);
+        for (i = 0; i < ROOM1_ELEVATOR_COUNT; ++i) {
+            draw_elevator(fb, &elevators[i]);
+        }
     }
 }
 
@@ -115,6 +190,13 @@ static void move_sprite(u8 *fb, i16 nx, i16 ny)
     fb_sprite_restore(fb, sprite_x, sprite_y, SPRITE_H, sprite_background);
     sprite_x = nx;
     sprite_y = ny;
+    fb_sprite_save(fb, sprite_x, sprite_y, SPRITE_H, sprite_background);
+    draw_sprite(fb);
+}
+
+static void redraw_room_and_sprite(u8 *fb)
+{
+    draw_room(fb);
     fb_sprite_save(fb, sprite_x, sprite_y, SPRITE_H, sprite_background);
     draw_sprite(fb);
 }
@@ -155,43 +237,112 @@ static int sprite_supported(i16 x, i16 y)
     return 0;
 }
 
-static void move_elevator(u8 *fb)
+static int elevator_blocked_at(int index, i16 y)
 {
-    i16 old_y;
-    i16 dy;
-    int carry;
+    int i;
+    const RoomRect *e;
 
-    if (current_room != 0) {
+    e = &elevators[index];
+    for (i = 0; i < ROOM1_STATIC_SOLID_COUNT; ++i) {
+        if (room1_solids[i].y < y + e->h &&
+            room1_solids[i].y + room1_solids[i].h > y &&
+            room1_solids[i].x < e->x + e->w &&
+            room1_solids[i].x + room1_solids[i].w > e->x) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static int elevator_has_contiguous_floor(int index, int level)
+{
+    int i;
+    i16 y;
+    const RoomRect *e;
+
+    e = &elevators[index];
+    y = elevator_floor_y[level];
+    for (i = 0; i < ROOM1_STATIC_SOLID_COUNT; ++i) {
+        if (room1_solids[i].y == y &&
+            (room1_solids[i].x + room1_solids[i].w == e->x ||
+             room1_solids[i].x == e->x + e->w)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static int elevator_next_floor(int index, int direction)
+{
+    int level;
+
+    level = (int)elevator_floor[index] + direction;
+    while (level >= 0 && level < ELEVATOR_FLOOR_COUNT) {
+        if (elevator_blocked_at(index, elevator_floor_y[level])) {
+            return -1;
+        }
+        if (elevator_has_contiguous_floor(index, level)) {
+            return level;
+        }
+        level += direction;
+    }
+    return -1;
+}
+
+static int elevator_path_blocked(int index, i16 old_y, i16 new_y)
+{
+    int i;
+    i16 top;
+    i16 bottom;
+    const RoomRect *e;
+
+    e = &elevators[index];
+    top = old_y < new_y ? old_y : new_y;
+    bottom = old_y > new_y ? old_y : new_y;
+    for (i = 0; i < ROOM1_STATIC_SOLID_COUNT; ++i) {
+        if (room1_solids[i].x < e->x + e->w &&
+            room1_solids[i].x + room1_solids[i].w > e->x &&
+            room1_solids[i].y < bottom + e->h &&
+            room1_solids[i].y + room1_solids[i].h > top) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static void move_elevators(u8 *fb, u16 pressed)
+{
+    int i;
+    int target_floor;
+    i16 old_y;
+    i16 new_y;
+    i16 dy;
+
+    if (current_room != 0 || pressed == 0 ||
+        pressed == (KEY_UP | KEY_DOWN) || !player_on_ground) {
         return;
     }
-    carry = player_on_ground && sprite_supported_by(sprite_x, sprite_y, &elevator);
-    if (elevator_direction == 0) {
-        if (!carry) {
+    for (i = 0; i < ROOM1_ELEVATOR_COUNT; ++i) {
+        if (!sprite_supported_by(sprite_x, sprite_y, &elevators[i])) {
+            continue;
+        }
+        target_floor = elevator_next_floor(i, pressed == KEY_UP ? -1 : 1);
+        if (target_floor < 0) {
             return;
         }
-        elevator_direction = 1;
-    }
-
-    old_y = elevator.y;
-    elevator.y = (i16)(elevator.y + elevator_direction);
-    if (elevator.y <= ELEVATOR_MIN_Y) {
-        elevator.y = ELEVATOR_MIN_Y;
-        elevator_direction = 1;
-    } else if (elevator.y >= ELEVATOR_MAX_Y) {
-        elevator.y = ELEVATOR_MAX_Y;
-        elevator_direction = -1;
-    }
-    dy = (i16)(elevator.y - old_y);
-    room_solids[ROOM1_SOLID_COUNT] = elevator;
-    if (dy == 0) {
-        return;
-    }
-
-    fb_rect(fb, elevator.x, old_y, elevator.w, elevator.h, COL_BLACK);
-    fb_rect(fb, elevator.x, elevator.y, elevator.w, elevator.h, COL_WHITE);
-    if (carry && player_on_ground) {
-        move_sprite(fb, sprite_x, (i16)(sprite_y + dy));
+        old_y = elevators[i].y;
+        new_y = elevator_floor_y[target_floor];
+        if (new_y == old_y || elevator_path_blocked(i, old_y, new_y)) {
+            return;
+        }
+        dy = (i16)(new_y - old_y);
+        elevators[i].y = new_y;
+        elevator_floor[i] = (u8)target_floor;
+        room_solids[ROOM1_STATIC_SOLID_COUNT + i] = elevators[i];
+        sprite_y = (i16)(sprite_y + dy);
         player_y_fixed = (i16)(sprite_y * FIXED_SCALE);
+        redraw_room_and_sprite(fb);
+        return;
     }
 }
 
@@ -219,9 +370,14 @@ static void set_room(u8 room, i16 x, i16 y, u8 *fb)
 
 void game_init(u8 *fb)
 {
-    elevator.y = ELEVATOR_MIN_Y;
-    elevator_direction = 0;
-    set_room(0, 64, 88, fb);
+    int i;
+
+    for (i = 0; i < ROOM1_ELEVATOR_COUNT; ++i) {
+        elevator_floor[i] = elevator_initial_floor[i];
+        elevators[i].y = elevator_floor_y[elevator_initial_floor[i]];
+    }
+    previous_vertical = 0;
+    set_room(0, 136, 56, fb);
 }
 
 void game_frame(u8 *fb, u16 keys)
@@ -231,6 +387,12 @@ void game_frame(u8 *fb, u16 keys)
     i16 old_y;
     i16 dy;
     int i;
+    u16 vertical;
+    u16 pressed;
+
+    vertical = keys & (KEY_UP | KEY_DOWN);
+    pressed = (u16)(vertical & (u16)~previous_vertical);
+    previous_vertical = vertical;
 
     if (player_on_ground) {
         if (current_room == 0 && (keys & KEY_RIGHT) &&
@@ -239,12 +401,12 @@ void game_frame(u8 *fb, u16 keys)
             return;
         }
         if (current_room == 1 && (keys & KEY_LEFT) && sprite_x == ROOM_LEFT) {
-            set_room(0, 456, 216, fb);
+            set_room(0, 104, 116, fb);
             return;
         }
     }
 
-    move_elevator(fb);
+    move_elevators(fb, pressed);
     nx = sprite_x;
     ny = sprite_y;
     old_y = sprite_y;
@@ -322,20 +484,17 @@ void game_frame(u8 *fb, u16 keys)
 
 u16 game_demo_keys(u16 frame)
 {
-    if (frame < 8) {
+    if (frame < 10) {
         return KEY_LEFT;
     }
-    if (frame < 60) {
-        return 0;
+    if (frame == 10 || frame == 12) {
+        return KEY_DOWN;
     }
-    if (frame < 240) {
+    if (frame == 14) {
+        return KEY_UP;
+    }
+    if (frame >= 20 && frame < 100) {
         return KEY_RIGHT;
-    }
-    if (frame < 250) {
-        return 0;
-    }
-    if (frame < 330) {
-        return KEY_LEFT;
     }
     if (frame < DEMO_FRAMES) {
         return 0;

@@ -1,22 +1,54 @@
 #include "fb.h"
 
-/* Escribe los bits de 'mask' con el color 'col' en el par de bytes p[0], p[1]. */
-static void put_mask(u8 *p, u8 mask, u8 col)
+static u8 color_bits(u8 col)
 {
-    u8 even = (u8)((col & 2) ? mask : 0);
-    u8 odd  = (u8)((col & 1) ? mask : 0);
+    return (u8)(((col & 4) ? 0x08 : 0) | (col & 3));
+}
 
-    p[0] = (u8)((p[0] & (u8)~mask) | even);
-    p[1] = (u8)((p[1] & (u8)~mask) | odd);
+static u8 expand_pairs(u8 pair)
+{
+    return (u8)(((pair & 1) ? 0x55 : 0) | ((pair & 2) ? 0xAA : 0));
+}
+
+static u8 pixel_shift(i16 x)
+{
+    return (u8)(6 - ((x >> 1) & 3) * 2);
+}
+
+static u8 *pixel_address(u8 *fb, i16 x, i16 y)
+{
+    return fb + ((u16)y * FB_STRIDE) + ((u16)(x >> 3) << 1);
+}
+
+static void put_pixel(u8 *fb, i16 x, i16 y, u8 col)
+{
+    u8 *p = pixel_address(fb, x, y);
+    u8 shift = pixel_shift(x);
+    u8 mask = (u8)(3 << shift);
+    u8 bits = color_bits(col);
+    u8 high = (u8)((bits >> 2) & 3);
+    u8 low = (u8)(bits & 3);
+
+    p[0] = (u8)((p[0] & (u8)~mask) | (u8)(high << shift));
+    p[1] = (u8)((p[1] & (u8)~mask) | (u8)(low << shift));
+}
+
+void fb_fill(u8 *fb, u8 col)
+{
+    u32 i;
+    u8 bits = color_bits(col);
+    u8 first = expand_pairs((u8)((bits >> 2) & 3));
+    u8 second = expand_pairs((u8)(bits & 3));
+
+    for (i = 0; i < (u32)FB_SIZE; i += 2) {
+        fb[i] = first;
+        fb[i + 1] = second;
+    }
 }
 
 void fb_clear(u8 *fb)
 {
-    u32 i;
-
-    for (i = 0; i < (u32)FB_SIZE; i++) {
-        fb[i] = 0;
-    }
+    fb_fill(fb, COL_BLACK);
 }
 
 u32 fb_checksum(const u8 *fb)
@@ -36,53 +68,55 @@ void fb_pset(u8 *fb, i16 x, i16 y, u8 col)
     if (x < 0 || x >= FB_W || y < 0 || y >= FB_H) {
         return;
     }
-    put_mask(fb + ((u16)y << 7) + ((u16)(x >> 3) << 1),
-             (u8)(0x80 >> (x & 7)), col);
+    put_pixel(fb, x, y, col);
+}
+
+u8 fb_getpixel(const u8 *fb, i16 x, i16 y)
+{
+    const u8 *p;
+    u8 shift;
+    u8 high;
+    u8 low;
+    u8 bits;
+
+    if (x < 0 || x >= FB_W || y < 0 || y >= FB_H) {
+        return COL_BLACK;
+    }
+    p = fb + ((u16)y * FB_STRIDE) + ((u16)(x >> 3) << 1);
+    shift = pixel_shift(x);
+    high = (u8)((p[0] >> shift) & 3);
+    low = (u8)((p[1] >> shift) & 3);
+    bits = (u8)((high << 2) | low);
+    return (u8)((bits & 3) | ((bits & 8) ? 4 : 0));
 }
 
 void fb_hline(u8 *fb, i16 x, i16 y, i16 w, u8 col)
 {
-    i16 x1, xb, xb0, xb1;
-    u8 m0, m1;
-    u8 *row;
+    i16 i;
 
-    if (y < 0 || y >= FB_H) {
+    if (y < 0 || y >= FB_H || w <= 0) {
         return;
     }
     if (x < 0) {
         w = (i16)(w + x);
         x = 0;
     }
+    if (x >= FB_W || w <= 0) {
+        return;
+    }
     if (x + w > FB_W) {
         w = (i16)(FB_W - x);
     }
-    if (w <= 0) {
-        return;
+    for (i = 0; i < w; ++i) {
+        fb_pset(fb, (i16)(x + i), y, col);
     }
-
-    x1  = (i16)(x + w - 1);
-    xb0 = (i16)(x >> 3);
-    xb1 = (i16)(x1 >> 3);
-    m0  = (u8)(0xFF >> (x & 7));
-    m1  = (u8)(0xFF << (7 - (x1 & 7)));
-    row = fb + ((u16)y << 7);
-
-    if (xb0 == xb1) {
-        put_mask(row + ((u16)xb0 << 1), (u8)(m0 & m1), col);
-        return;
-    }
-    put_mask(row + ((u16)xb0 << 1), m0, col);
-    for (xb = (i16)(xb0 + 1); xb < xb1; xb++) {
-        put_mask(row + ((u16)xb << 1), 0xFF, col);
-    }
-    put_mask(row + ((u16)xb1 << 1), m1, col);
 }
 
 void fb_vline(u8 *fb, i16 x, i16 y, i16 h, u8 col)
 {
     i16 i;
 
-    for (i = 0; i < h; i++) {
+    for (i = 0; i < h; ++i) {
         fb_pset(fb, x, (i16)(y + i), col);
     }
 }
@@ -91,7 +125,7 @@ void fb_rect(u8 *fb, i16 x, i16 y, i16 w, i16 h, u8 col)
 {
     i16 i;
 
-    for (i = 0; i < h; i++) {
+    for (i = 0; i < h; ++i) {
         fb_hline(fb, x, (i16)(y + i), w, col);
     }
 }
@@ -104,27 +138,13 @@ void fb_frame(u8 *fb, i16 x, i16 y, i16 w, i16 h, u8 col)
     fb_vline(fb, (i16)(x + w - 1), y, h, col);
 }
 
-u8 fb_getpixel(const u8 *fb, i16 x, i16 y)
-{
-    const u8 *p;
-    u8 mask;
-
-    if (x < 0 || x >= FB_W || y < 0 || y >= FB_H) {
-        return COL_BLACK;
-    }
-    p = fb + ((u16)y << 7) + ((u16)(x >> 3) << 1);
-    mask = (u8)(0x80 >> (x & 7));
-    return (u8)((((p[0] & mask) != 0) ? 2 : 0) |
-                (((p[1] & mask) != 0) ? 1 : 0));
-}
-
 void fb_sprite_save(const u8 *fb, i16 x, i16 y, i16 h, u8 *background)
 {
     i16 row;
     i16 col;
 
-    for (row = 0; row < h; row++) {
-        for (col = 0; col < FB_SPRITE_W; col++) {
+    for (row = 0; row < h; ++row) {
+        for (col = 0; col < FB_SPRITE_W; ++col) {
             background[row * FB_SPRITE_W + col] =
                 fb_getpixel(fb, (i16)(x + col), (i16)(y + row));
         }
@@ -136,8 +156,8 @@ void fb_sprite_restore(u8 *fb, i16 x, i16 y, i16 h, const u8 *background)
     i16 row;
     i16 col;
 
-    for (row = 0; row < h; row++) {
-        for (col = 0; col < FB_SPRITE_W; col++) {
+    for (row = 0; row < h; ++row) {
+        for (col = 0; col < FB_SPRITE_W; ++col) {
             fb_pset(fb, (i16)(x + col), (i16)(y + row),
                     background[row * FB_SPRITE_W + col]);
         }
@@ -150,8 +170,8 @@ void fb_sprite_draw(u8 *fb, i16 x, i16 y, i16 h, const u8 *rows, const u8 *mask,
     i16 column;
     u8 bit;
 
-    for (row = 0; row < h; row++) {
-        for (column = 0; column < FB_SPRITE_W; column++) {
+    for (row = 0; row < h; ++row) {
+        for (column = 0; column < FB_SPRITE_W; ++column) {
             bit = (u8)(0x80 >> column);
             if ((mask[row] & bit) != 0 && (rows[row] & bit) != 0) {
                 fb_pset(fb, (i16)(x + column), (i16)(y + row), col);
@@ -162,19 +182,16 @@ void fb_sprite_draw(u8 *fb, i16 x, i16 y, i16 h, const u8 *rows, const u8 *mask,
 
 void fb_blit8(u8 *fb, i16 x, i16 y, i16 h, const u8 *rows)
 {
-    i16 i, yy;
-    u8 *p;
+    i16 row;
+    i16 column;
+    u8 bit;
 
-    if (x < 0 || x >= FB_W) {
-        return;
-    }
-    for (i = 0; i < h; i++) {
-        yy = (i16)(y + i);
-        if (yy < 0 || yy >= FB_H) {
-            continue;
+    for (row = 0; row < h; ++row) {
+        for (column = 0; column < FB_SPRITE_W; ++column) {
+            bit = (u8)(0x80 >> column);
+            if ((rows[row] & bit) != 0) {
+                fb_pset(fb, (i16)(x + column), (i16)(y + row), COL_WHITE);
+            }
         }
-        p = fb + ((u16)yy << 7) + ((u16)(x >> 3) << 1);
-        p[0] = (u8)(p[0] | rows[i]);
-        p[1] = (u8)(p[1] | rows[i]);
     }
 }

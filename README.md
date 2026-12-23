@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-IMQL es un proyecto para portar **Impossible Mission** al **Sinclair QL**, tomando como referencia la versión monocroma del ZX Spectrum y prescindiendo de voces y sonidos digitalizados.
+IMQL es un proyecto para portar **Impossible Mission** al **Sinclair QL**, tomando como referencia el ZX Spectrum y la habitación gráfica de pruebas facilitada, y prescindiendo de voces y sonidos digitalizados.
 
 **Objetivo:** el juego debe funcionar y ser jugable en un **Sinclair QL original con 128 KB de RAM, sin ampliaciones**. Los emuladores son herramientas de desarrollo y prueba, no el destino final.
 
@@ -13,7 +13,7 @@ Un único motor de juego en **C compatible con C89/C68**, con dos implementacion
 - **PC Windows:** GCC de MSYS2 UCRT64 y SDL2 para desarrollar, probar y depurar.
 - **Sinclair QL:** xtc68/C68, QDOS y acceso a los recursos nativos del QL.
 
-El código común contendrá lógica, habitaciones, colisiones y dibujo. Las funciones de pantalla, teclado, sonido y temporización se aislarán en una interfaz de plataforma. El formato gráfico de referencia será el de la pantalla QL de **512 × 256, 32 KB**; en el QL no se reservará de entrada un segundo framebuffer completo.
+El código común contendrá lógica, habitaciones, colisiones y dibujo. Las funciones de pantalla, teclado, sonido y temporización se aislarán en una interfaz de plataforma. El QL usa **modo 8, 256 × 256 píxeles físicos y 32 KB**; la API común conserva **512 × 256 coordenadas lógicas** y no se reservará de entrada un segundo framebuffer completo.
 
 ## Organización
 
@@ -23,6 +23,7 @@ El código común contendrá lógica, habitaciones, colisiones y dibujo. Las fun
 - `xtc68/`: scripts de compilación para QL (`compilar.bat`, `Convert-QDOS.ps1`).
 - `hola/`: copia de trabajo del Hola Mundo para mantener los makes actuales.
 - `fase 0/`: archivo revisado de la fase 0; `Fase 1/`: archivo cerrado de la fase 1.
+- `graficos/sala_pruebas.png`: referencia de la habitación simplificada de la fase 6.
 - `tools/compare_fb.ps1`: comparación de volcados raw PC/QL.
 - `docs/DISENO.md`: reglas, mecánicas y adaptación del juego.
 - `docs/NOTAS_QL.md`: restricciones, implementación y pruebas en QL.
@@ -30,9 +31,9 @@ El código común contendrá lógica, habitaciones, colisiones y dibujo. Las fun
 
 ## Estado
 
-**Fase 1 cerrada.** La comparación PC/QL reportada fue correcta: los volcados raw de 32 768 bytes son idénticos. `Fase 1/` contiene la copia archivada de los archivos comunes actuales y `fase 0/` la copia revisada de la fase 0.
+**Fase 6 en curso.** La primera habitación de pruebas usa paredes, suelos y ascensores basados en la referencia gráfica, con presentación QL modo 8 y desplazamiento al siguiente piso contiguo por pulsación. `Fase 1/` y `fase 0/` conservan las copias archivadas de las fases anteriores.
 
-El próximo trabajo será la fase 2: sprites monocromos con máscaras y borrado correcto. `hola/` mantiene la copia usada por los makes existentes.
+El trabajo actual se documenta en `docs/Fase06.md`; `hola/` mantiene la copia usada por los makes existentes.
 
 ## Criterios de trabajo
 
