@@ -40,6 +40,7 @@ static const u8 sprite_mask[SPRITE_H] = {
 
 static i16 sprite_x;
 static i16 sprite_y;
+static i16 player_vx;
 static i16 player_vy;
 static i16 player_y_fixed;
 static int player_on_ground;
@@ -119,6 +120,7 @@ void game_init(u8 *fb)
     draw_room(fb);
     sprite_x = 64;
     sprite_y = 88;
+    player_vx = 0;
     player_vy = 0;
     player_y_fixed = (i16)(sprite_y * FIXED_SCALE);
     player_on_ground = 1;
@@ -139,11 +141,13 @@ void game_frame(u8 *fb, u16 keys)
     old_y = sprite_y;
 
     if (keys & KEY_LEFT) {
-        nx = (i16)(nx - MOVE_X);
+        player_vx = (keys & KEY_RIGHT) ? 0 : -MOVE_X;
+    } else if (keys & KEY_RIGHT) {
+        player_vx = MOVE_X;
+    } else if (player_on_ground && !(keys & KEY_FIRE)) {
+        player_vx = 0;
     }
-    if (keys & KEY_RIGHT) {
-        nx = (i16)(nx + MOVE_X);
-    }
+    nx = (i16)(nx + player_vx);
     if (nx < ROOM_LEFT) {
         nx = ROOM_LEFT;
     }
@@ -152,6 +156,7 @@ void game_frame(u8 *fb, u16 keys)
     }
     if (sprite_collides(nx, sprite_y)) {
         nx = sprite_x;
+        player_vx = 0;
     }
 
     if (player_on_ground) {
@@ -173,6 +178,7 @@ void game_frame(u8 *fb, u16 keys)
                 if (sprite_overlaps(nx, ny, &room_solids[i])) {
                     if (dy > 0 && old_y + SPRITE_H <= room_solids[i].y) {
                         ny = room_solids[i].y - SPRITE_H;
+                        player_vx = 0;
                         player_vy = 0;
                         player_on_ground = 1;
                     } else if (dy < 0 && old_y >= room_solids[i].y + room_solids[i].h) {
@@ -209,12 +215,12 @@ u16 game_demo_keys(u16 frame)
         return KEY_RIGHT;
     }
     if (frame == 20) {
-        return KEY_FIRE;
+        return KEY_RIGHT | KEY_FIRE;
     }
     if (frame < 40) {
         return 0;
     }
-    if (frame < 60) {
+    if (frame < 80) {
         return KEY_LEFT;
     }
     if (frame < DEMO_FRAMES) {
