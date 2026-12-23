@@ -2,89 +2,114 @@
 #include "fb.h"
 #include "platform.h"
 
-static void draw_color_bars(u8 *fb)
-{
-    fb_rect(fb, 0, 0, 128, 32, COL_BLACK);
-    fb_rect(fb, 128, 0, 128, 32, COL_RED);
-    fb_rect(fb, 256, 0, 128, 32, COL_GREEN);
-    fb_rect(fb, 384, 0, 128, 32, COL_WHITE);
-}
+#define SPRITE_H 8
+#define SPRITE_BG_SIZE (FB_SPRITE_W * SPRITE_H)
+#define DEMO_FRAMES 120
+#define MOVE_X 3
+#define MOVE_Y 2
 
-static void draw_horizontal_masks(u8 *fb)
-{
-    i16 i;
+static const u8 sprite_rows[SPRITE_H] = {
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
+};
 
-    for (i = 0; i < 8; i++) {
-        fb_hline(fb, (i16)(16 + i), (i16)(40 + i), 24, COL_WHITE);
-    }
-}
+static const u8 sprite_mask[SPRITE_H] = {
+    0x18, 0x3C, 0x7E, 0xFF, 0xFF, 0x7E, 0x3C, 0x18
+};
 
-static void draw_vertical_and_rectangles(u8 *fb)
-{
-    i16 i;
-    i16 x;
+static i16 sprite_x;
+static i16 sprite_y;
+static u8 sprite_background[SPRITE_BG_SIZE];
 
-    for (i = 0; i < 8; i++) {
-        x = (i16)(160 + i * 16);
-        fb_vline(fb, x, 40, 24, COL_WHITE);
-        fb_rect(fb, x, 80, (i16)(1 + (i & 1)), 8, COL_WHITE);
-    }
-}
-
-static void draw_checkers(u8 *fb)
+static void draw_background(u8 *fb)
 {
     i16 x;
     i16 y;
 
-    for (y = 160; y < 224; y++) {
-        for (x = 0; x < 128; x++) {
-            if (((x + y) & 1) == 0) {
-                fb_pset(fb, x, y, COL_WHITE);
-            }
-        }
-    }
-    for (y = 160; y < 224; y += 2) {
-        for (x = 128; x < 256; x += 2) {
-            if (((((x - 128) / 2) + ((y - 160) / 2)) & 1) == 0) {
-                fb_rect(fb, x, y, 2, 2, COL_WHITE);
+    fb_clear(fb);
+    fb_frame(fb, 0, 0, FB_W, FB_H, COL_WHITE);
+    for (y = 32; y < 224; y += 16) {
+        for (x = 32; x < 480; x += 16) {
+            if (((((x - 32) / 16) + ((y - 32) / 16)) & 1) != 0) {
+                fb_rect(fb, x, y, 8, 8, COL_WHITE);
             }
         }
     }
 }
 
-static void draw_patterns(u8 *fb)
+static void draw_sprite(u8 *fb)
 {
-    fb_clear(fb);
-    draw_color_bars(fb);
-    draw_horizontal_masks(fb);
-    draw_vertical_and_rectangles(fb);
-    fb_rect(fb, 3, 112, 37, 9, COL_WHITE);
-    draw_checkers(fb);
-    fb_frame(fb, 0, 0, FB_W, FB_H, COL_WHITE);
-    fb_pset(fb, 0, 0, COL_RED);
-    fb_pset(fb, FB_W - 1, 0, COL_GREEN);
-    fb_pset(fb, 0, FB_H - 1, COL_GREEN);
-    fb_pset(fb, FB_W - 1, FB_H - 1, COL_RED);
-    fb_pset(fb, FB_W / 2, FB_H / 2, COL_WHITE);
-    fb_hline(fb, 64, FB_H - 1, 384, COL_RED);
-    fb_vline(fb, 500, 240, 16, COL_GREEN);
+    fb_sprite_draw(fb, sprite_x, sprite_y, SPRITE_H,
+                   sprite_rows, sprite_mask, COL_WHITE);
+}
+
+static void move_sprite(u8 *fb, i16 nx, i16 ny)
+{
+    if (nx == sprite_x && ny == sprite_y) {
+        return;
+    }
+    fb_sprite_restore(fb, sprite_x, sprite_y, SPRITE_H, sprite_background);
+    sprite_x = nx;
+    sprite_y = ny;
+    fb_sprite_save(fb, sprite_x, sprite_y, SPRITE_H, sprite_background);
+    draw_sprite(fb);
 }
 
 void game_init(u8 *fb)
 {
-    draw_patterns(fb);
+    draw_background(fb);
+    sprite_x = 64;
+    sprite_y = 64;
+    fb_sprite_save(fb, sprite_x, sprite_y, SPRITE_H, sprite_background);
+    draw_sprite(fb);
 }
 
 void game_frame(u8 *fb, u16 keys)
 {
-    (void)fb;
-    (void)keys;
+    i16 nx;
+    i16 ny;
+
+    nx = sprite_x;
+    ny = sprite_y;
+    if (keys & KEY_LEFT) {
+        nx = (i16)(nx - MOVE_X);
+    }
+    if (keys & KEY_RIGHT) {
+        nx = (i16)(nx + MOVE_X);
+    }
+    if (keys & KEY_UP) {
+        ny = (i16)(ny - MOVE_Y);
+    }
+    if (keys & KEY_DOWN) {
+        ny = (i16)(ny + MOVE_Y);
+    }
+    if (nx < 0) {
+        nx = 0;
+    }
+    if (nx > FB_W - FB_SPRITE_W) {
+        nx = FB_W - FB_SPRITE_W;
+    }
+    if (ny < 0) {
+        ny = 0;
+    }
+    if (ny > FB_H - SPRITE_H) {
+        ny = FB_H - SPRITE_H;
+    }
+    move_sprite(fb, nx, ny);
 }
 
 u16 game_demo_keys(u16 frame)
 {
-    if (frame < 2) {
-        return 0;
+    if (frame < 30) {
+        return KEY_RIGHT;
+    }
+    if (frame < 60) {
+        return KEY_DOWN;
+    }
+    if (frame < 90) {
+        return KEY_LEFT;
+    }
+    if (frame < DEMO_FRAMES) {
+        return KEY_UP;
     }
     return KEY_QUIT;
 }
