@@ -20,20 +20,15 @@ static i16 sprite_x;
 static i16 sprite_y;
 static u8 sprite_background[SPRITE_BG_SIZE];
 
-static void draw_background(u8 *fb)
+static void draw_room(u8 *fb)
 {
-    i16 x;
-    i16 y;
-
     fb_clear(fb);
-    fb_frame(fb, 0, 0, FB_W, FB_H, COL_WHITE);
-    for (y = 32; y < 224; y += 16) {
-        for (x = 32; x < 480; x += 16) {
-            if (((((x - 32) / 16) + ((y - 32) / 16)) & 1) != 0) {
-                fb_rect(fb, x, y, 8, 8, COL_WHITE);
-            }
-        }
-    }
+    fb_frame(fb, 16, 16, 480, 224, COL_WHITE);
+    fb_rect(fb, 16, 224, 480, 8, COL_WHITE);
+    fb_rect(fb, 48, 96, 160, 4, COL_WHITE);
+    fb_rect(fb, 256, 160, 160, 4, COL_WHITE);
+    fb_rect(fb, 320, 80, 128, 4, COL_WHITE);
+    fb_rect(fb, 224, 96, 4, 128, COL_WHITE);
 }
 
 static void draw_sprite(u8 *fb)
@@ -56,7 +51,7 @@ static void move_sprite(u8 *fb, i16 nx, i16 ny)
 
 void game_init(u8 *fb)
 {
-    draw_background(fb);
+    draw_room(fb);
     sprite_x = 64;
     sprite_y = 64;
     fb_sprite_save(fb, sprite_x, sprite_y, SPRITE_H, sprite_background);
