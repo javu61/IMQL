@@ -49,6 +49,8 @@ Los datos de las salas deben estar separados de su representación en pantalla p
 
 Acciones lógicas previstas: izquierda, derecha, arriba, abajo, acción/salto, pausa y salida. El mapeo físico de teclas será específico de cada plataforma. Se deben probar combinaciones simultáneas y distinguir teclas mantenidas de pulsaciones nuevas cuando la mecánica lo requiera.
 
+**Decidido para la fase 5:** los cursores solo cambian la velocidad horizontal en el suelo. Durante el salto o la caída se conserva la inercia del despegue y las pulsaciones de izquierda/derecha se ignoran.
+
 El sonido inicial consistirá en **pitidos simples**. No se utilizará audio digitalizado ni se exigirá hardware sonoro adicional.
 
 ## 6. Aleatoriedad y reproducibilidad

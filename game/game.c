@@ -140,12 +140,14 @@ void game_frame(u8 *fb, u16 keys)
     ny = sprite_y;
     old_y = sprite_y;
 
-    if (keys & KEY_LEFT) {
-        player_vx = (keys & KEY_RIGHT) ? 0 : -MOVE_X;
-    } else if (keys & KEY_RIGHT) {
-        player_vx = MOVE_X;
-    } else if (player_on_ground && !(keys & KEY_FIRE)) {
-        player_vx = 0;
+    if (player_on_ground) {
+        if (keys & KEY_LEFT) {
+            player_vx = (keys & KEY_RIGHT) ? 0 : -MOVE_X;
+        } else if (keys & KEY_RIGHT) {
+            player_vx = MOVE_X;
+        } else if (!(keys & KEY_FIRE)) {
+            player_vx = 0;
+        }
     }
     nx = (i16)(nx + player_vx);
     if (nx < ROOM_LEFT) {
@@ -211,16 +213,28 @@ void game_frame(u8 *fb, u16 keys)
 
 u16 game_demo_keys(u16 frame)
 {
-    if (frame < 20) {
+    if (frame < 10) {
         return KEY_RIGHT;
     }
+    if (frame < 20) {
+        return 0;
+    }
     if (frame == 20) {
-        return KEY_RIGHT | KEY_FIRE;
+        return KEY_FIRE;
     }
     if (frame < 40) {
         return 0;
     }
+    if (frame < 50) {
+        return KEY_LEFT;
+    }
+    if (frame < 60) {
+        return KEY_RIGHT;
+    }
     if (frame < 80) {
+        return 0;
+    }
+    if (frame < 90) {
         return KEY_LEFT;
     }
     if (frame < DEMO_FRAMES) {
