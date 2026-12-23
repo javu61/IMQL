@@ -21,10 +21,39 @@
  */
 #define SCREEN_BASE ((u8 *)0x20000L)
 
-/* Iteraciones del bucle de espera por fotograma. Aproximado. */
+/*
+ * HIPOTESIS A VERIFICAR (QL real y emulador): contador de fotogramas a 50 Hz.
+ * No esta documentado; se ha observado como una palabra de 16 bits en
+ * SV_RAND (offset $2E de las variables del sistema, que en QL con ROM JS
+ * estan en $28000), es decir en $2802E. En otras ROM/SMSQ puede no existir.
+ * Por seguridad se detecta al arrancar; si no avanza, se usa la espera por
+ * bucle (sin calibrar, solo como ultimo recurso).
+ */
+#define FRAME_CTR ((volatile u16 *)0x2802EL)
+
+/* Iteraciones del bucle de respaldo y tope de seguridad del bucle principal. */
 #define WAIT_LOOPS 2500
+#define DETECT_LOOPS 30000
+
+static u16 use_ctr;
+static u16 last_ctr;
 
 static u16 frame;
+
+static void detect_ctr(void)
+{
+    volatile u32 i;
+    u16 c0 = *FRAME_CTR;
+
+    use_ctr = 0;
+    for (i = 0; i < DETECT_LOOPS; i++) {
+        if (*FRAME_CTR != c0) {
+            use_ctr = 1;
+            break;
+        }
+    }
+    last_ctr = *FRAME_CTR;
+}
 
 void plat_init(void)
 {
@@ -39,6 +68,7 @@ void plat_init(void)
      */
     mt_dmode(&mode, &type);
     frame = 0;
+    detect_ctr();
 }
 
 void plat_shutdown(void)
@@ -65,6 +95,14 @@ void plat_wait_frame(void)
     volatile u32 i;
 
     frame++;
+    if (use_ctr) {
+        /* Un fotograma como minimo (50 Hz); si se va con retraso no espera. */
+        for (i = 0; i < DETECT_LOOPS && *FRAME_CTR == last_ctr; i++) {
+            /* espera */
+        }
+        last_ctr = *FRAME_CTR;
+        return;
+    }
     for (i = 0; i < WAIT_LOOPS; i++) {
         /* espera */
     }

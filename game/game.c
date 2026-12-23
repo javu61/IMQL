@@ -32,6 +32,38 @@ void game_init(u8 *fb)
     fb_rect(fb, px, py, SQ, SQ, COL_WHITE);
 }
 
+/*
+ * Mueve el cuadrado minimizando el parpadeo y el trabajo: se pinta primero
+ * la posicion nueva y despues se borra solo lo que la vieja ocupaba y la
+ * nueva no (una franja vertical y otra horizontal). Un movimiento de SPEED
+ * pixeles toca ~16 filas pintadas + dos franjas, en lugar de 32 filas
+ * completas. Requiere |desplazamiento| < SQ (SPEED = 2).
+ */
+static void move_square(u8 *fb, i16 nx, i16 ny)
+{
+    i16 dx = (i16)(nx - px);
+    i16 dy = (i16)(ny - py);
+    i16 xs = px;                 /* inicio X de lo que queda por borrar */
+    i16 ws = SQ;                 /* ancho de lo que queda por borrar    */
+
+    fb_rect(fb, nx, ny, SQ, SQ, COL_WHITE);
+    if (dx > 0) {
+        fb_rect(fb, px, py, dx, SQ, COL_BLACK);
+        xs = (i16)(px + dx);
+        ws = (i16)(SQ - dx);
+    } else if (dx < 0) {
+        fb_rect(fb, (i16)(nx + SQ), py, (i16)(-dx), SQ, COL_BLACK);
+        ws = (i16)(SQ + dx);
+    }
+    if (dy > 0) {
+        fb_rect(fb, xs, py, ws, dy, COL_BLACK);
+    } else if (dy < 0) {
+        fb_rect(fb, xs, (i16)(ny + SQ), ws, (i16)(-dy), COL_BLACK);
+    }
+    px = nx;
+    py = ny;
+}
+
 void game_frame(u8 *fb, u16 keys)
 {
     i16 nx = px;
@@ -48,10 +80,7 @@ void game_frame(u8 *fb, u16 keys)
     if (ny > MAX_Y) ny = MAX_Y;
 
     if (nx != px || ny != py) {
-        fb_rect(fb, px, py, SQ, SQ, COL_BLACK);
-        px = nx;
-        py = ny;
-        fb_rect(fb, px, py, SQ, SQ, COL_WHITE);
+        move_square(fb, nx, ny);
     }
 
     /* Pitido al pulsar fuego (flanco de subida). */
