@@ -20,7 +20,7 @@
 void plat_init(void);
 void plat_shutdown(void);
 
-/* Framebuffer de 32768 bytes en formato QL modo 4 (ver fb.h). */
+/* Framebuffer de 32768 bytes en formato QL modo 8 (ver fb.h). */
 u8  *plat_fb(void);
 
 /* Muestra el framebuffer (PC: lo vuelca a la ventana; QL: no hace nada). */

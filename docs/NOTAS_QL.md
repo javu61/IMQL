@@ -26,12 +26,12 @@ La migración de **IMQL** a esta cadena está pendiente. No se deben confundir l
 
 ## 2. Memoria y pantalla
 
-- Pantalla QL modo 4: **512 × 256**, cuatro colores, **2 bits por píxel**.
-- Memoria de pantalla: **32.768 bytes**.
-- La dirección base no se fija como requisito: la implementación actual usa `MT.INF`, `SV_CHBASE` (`$78`) y `SD_SCRB` (`$32`) del canal 0, con `0x20000` solo como respaldo. La validación reportada fue correcta en PC/QL; la validación en QL físico queda para la fase 10. Para SMSQ/E será necesario contrastar `SD.EXTOP`.
-- En modo 4, cada palabra contiene ocho píxeles: el byte alto lleva verde y el bajo rojo. No equivale a empaquetar píxeles consecutivos de dos bits. Los patrones de la fase 1 comprueban esta disposición antes de implementar sprites.
-- Seleccionar el modo de pantalla explícitamente al iniciar; no depender de que el usuario pulse F1.
-- Al terminar, `plat_shutdown()` escribe `mdv1_imql.raw` con `io_open`/`fs_save`/`io_close`; el archivo contiene los 32 768 bytes del framebuffer, sin cabecera PGM.
+- Pantalla QL modo 8: **256 × 256 píxeles físicos**, **8 colores** y **32.768 bytes** de memoria.
+- La API común usa **512 × 256 coordenadas lógicas**; la X física es `x / 2`. Cada palabra contiene cuatro píxeles con bits `G F R B`; el bit de parpadeo se ignora.
+- Colores lógicos: negro `0`, azul `1`, rojo `2`, magenta `3`, verde `4`, cian `5`, amarillo `6` y blanco `7`.
+- La dirección base no se fija como requisito: la implementación actual usa `MT.INF`, `SV_CHBASE` (`$78`) y `SD_SCRB` (`$32`) del canal 0, con `0x20000` solo como respaldo. La validación en QL físico queda para la fase 11. Para SMSQ/E será necesario contrastar `SD.EXTOP`.
+- Seleccionar el modo 8 explícitamente al iniciar; no depender de que el usuario pulse F1.
+- Al terminar, `plat_shutdown()` escribe `mdv1_imql.raw` con `io_open`/`fs_save`/`io_close`; el archivo contiene los 32 768 bytes empaquetados del framebuffer en modo 8, sin cabecera PGM.
 
 **Decisión actual:** no reservar de entrada un segundo framebuffer permanente de 32 KB en el QL. Preferir acceso a pantalla y redibujado de regiones modificadas; evaluar pequeños búferes de restauración de fondo. La capa común conservará la representación de vídeo del QL.
 

@@ -4,7 +4,7 @@
 
 ## 1. Alcance
 
-Portar **Impossible Mission** tomando como referencia su versión en blanco y negro para ZX Spectrum. Se busca conservar su identidad jugable: exploración, plataformas, robots, búsqueda de objetos y resolución del puzle. Se prescinde de voces y sonidos digitalizados, sustituyéndolos cuando proceda por texto o pitidos sencillos.
+Portar **Impossible Mission** tomando como referencia su versión para ZX Spectrum y la habitación gráfica facilitada para las pruebas. Se busca conservar su identidad jugable: exploración, plataformas, robots, búsqueda de objetos y resolución del puzle. Se prescinde de voces y sonidos digitalizados, sustituyéndolos cuando proceda por texto o pitidos sencillos.
 
 No se plantea inventar un juego distinto ni rediseñar arbitrariamente las habitaciones: las adaptaciones deberán responder a la pantalla, memoria y rendimiento del QL.
 
@@ -26,14 +26,14 @@ El diseño previo proponía **32 salas**, distribución aleatoria por partida, p
 ## 3. Pantalla y presentación
 
 - Referencia Spectrum: **256 × 192**.
-- Destino QL: **512 × 256**, modo de cuatro colores, con presentación monocroma.
-- El escalado 2× en ambos ejes no cabe verticalmente: 192 × 2 = 384 > 256.
+- Destino QL: **modo 8, 256 × 256 píxeles físicos y 8 colores**, con **32.768 bytes** de pantalla.
+- La API común conserva coordenadas lógicas de **512 × 256**; la X física se obtiene dividiendo la X lógica entre 2 para no rediseñar las salas y la física.
 
 Antes de convertir todos los recursos se probará una habitación y el personaje animado. Se compararán escalado horizontal, ajuste de proporciones, área de juego e interfaz. La disposición definitiva queda **pendiente**.
 
 El motor utilizará recursos compactos y un formato de dibujo coherente con el framebuffer del QL. Se evitará duplicar fondos completos en RAM.
 
-**Referencia gráfica:** `graficos/ImpossibleMission.png` contiene el mapa completo del Spectrum con fondos de color fijo. Se utilizará para estudiar habitaciones, ascensores y conexiones; no implica adoptar color en el QL, que conserva su presentación monocroma.
+**Referencia gráfica:** `graficos/ImpossibleMission.png` contiene el mapa completo del Spectrum. Para las pruebas de la fase 6 se utiliza `graficos/sala_pruebas.png`, simplificada a paredes, suelos y ascensores. El fondo es cian; los suelos son placas horizontales amarillas y negras, y los ascensores usan el mismo esquema con rayas diagonales.
 
 ## 4. Modelo del juego
 
@@ -52,6 +52,8 @@ Los datos de las salas deben estar separados de su representación en pantalla p
 Acciones lógicas previstas: izquierda, derecha, arriba, abajo, acción/salto, pausa y salida. El mapeo físico de teclas será específico de cada plataforma. Se deben probar combinaciones simultáneas y distinguir teclas mantenidas de pulsaciones nuevas cuando la mecánica lo requiera.
 
 **Decidido para la fase 5:** los cursores solo cambian la velocidad horizontal en el suelo. Durante el salto o la caída se conserva la inercia del despegue y las pulsaciones de izquierda/derecha se ignoran.
+
+**Decidido para la fase 6:** si el jugador está apoyado sobre un ascensor, `ARRIBA` o `ABAJO` lo desplaza hasta el siguiente piso contiguo accesible por pulsación nueva. Puede atravesar varios niveles si el hueco continúa pero no hay plataforma contigua; se detiene ante un suelo o techo que impida pasar. Mantener la tecla no continúa el recorrido; hay que soltarla y pulsar de nuevo. Si ambas teclas se pulsan a la vez o el jugador está en el aire, no se mueve el ascensor.
 
 El sonido inicial consistirá en **pitidos simples**. No se utilizará audio digitalizado ni se exigirá hardware sonoro adicional.
 
@@ -86,7 +88,7 @@ Cada fase debe funcionar en PC y compilar para QL antes de considerarse cerrada.
 
 ## 9. Decisiones y cuestiones abiertas
 
-**Decidido:** port de la versión monocroma del Spectrum; motor común en C; sin voces digitalizadas; QL original de 128 KB como destino obligatorio.
+**Decidido:** port de la versión del Spectrum con presentación en color mediante QL modo 8; motor común en C; sin voces digitalizadas; QL original de 128 KB como destino obligatorio.
 
 **Pendiente:** reglas exactas del original, representación visual, número y disposición de habitaciones, comportamiento de robots, formato final de recursos, sistema de carga y frecuencia efectiva de juego.
 

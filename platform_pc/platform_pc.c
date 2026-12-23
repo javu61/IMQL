@@ -32,25 +32,21 @@ static int    demo;
 static const char *dump_path;
 static const char *raw_dump_path;
 
-/* negro, rojo, verde, blanco (0xAARRGGBB) */
-static const Uint32 palette[4] = {
-    0xFF000000u, 0xFFFF0000u, 0xFF00FF00u, 0xFFFFFFFFu
+/* negro, azul, rojo, magenta, verde, cian, amarillo, blanco */
+static const Uint32 palette[8] = {
+    0xFF000000u, 0xFF0000FFu, 0xFFFF0000u, 0xFFFF00FFu,
+    0xFF00FF00u, 0xFF00FFFFu, 0xFFFFFF00u, 0xFFFFFFFFu
 };
 
 static void convert(void)
 {
     const u8 *fb = (const u8 *)fb_words;
-    int y, xb, bit;
+    int x, y;
     Uint32 *dst = pixels;
 
     for (y = 0; y < FB_H; y++) {
-        for (xb = 0; xb < FB_W / 8; xb++) {
-            u8 even = fb[y * FB_STRIDE + xb * 2];
-            u8 odd  = fb[y * FB_STRIDE + xb * 2 + 1];
-            for (bit = 7; bit >= 0; bit--) {
-                int c = (((even >> bit) & 1) << 1) | ((odd >> bit) & 1);
-                *dst++ = palette[c];
-            }
+        for (x = 0; x < FB_W; x++) {
+            *dst++ = palette[fb_getpixel(fb, (i16)x, (i16)y)];
         }
     }
 }

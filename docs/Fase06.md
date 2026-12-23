@@ -1,56 +1,78 @@
 # Fase 6: Ascensores y conexiones
 
-**Estado:** en curso; alcance confirmado: ascensor y dos salas
+**Estado:** en curso; alcance confirmado: habitación de referencia, ascensores por huecos y transiciones
 
-**Objetivo:** disponer de una primera implementación verificable de una plataforma ascensor y de la transición entre dos habitaciones de prueba, sin incorporar todavía robots, objetos ni reglas completas del juego.
+**Objetivo:** disponer de una primera implementación verificable de la habitación de pruebas facilitada, con paredes, suelos y ascensores, sin incorporar todavía robots, objetos, mobiliario ni reglas completas del juego.
 
 ## Alcance
 
-- Dos habitaciones estáticas de prueba, conectadas lateralmente en ambas direcciones.
-- Un ascensor vertical automático con posición, velocidad, límites y representación gráfica.
-- El ascensor espera en la parte superior hasta que el jugador se sube; después recorre entre `y=96` y `y=160`.
+- Primera habitación basada en `graficos/sala_pruebas.png`, simplificada a paredes, suelos y ascensores.
+- Fondo cian, suelos de placas horizontales amarillas y negras, y ascensores con rayas diagonales.
+- Cuatro ascensores con paradas determinadas por los huecos y las plataformas contiguas de la referencia.
 - Transporte del jugador cuando está apoyado sobre el ascensor.
-- Cambio de habitación al alcanzar la salida lateral y colocación del jugador en una entrada segura.
+- Segunda sala conservada para las transiciones laterales ya probadas; la entrada de retorno a la primera queda en `(104,116)`.
 - Controles y física de la fase 5, sin control horizontal en el aire.
-- Demostración determinista en PC y lectura de teclado real en QL.
+- Presentación QL modo 8 y demostración determinista en PC; lectura de teclado real en QL.
+
+## Regla de movimiento de los ascensores
+
+Cada pulsación nueva de `ARRIBA` o `ABAJO` produce un trayecto hasta el siguiente piso contiguo accesible:
+
+1. Se examinan los niveles siguientes en la dirección pedida.
+2. Si el ascensor cabe en el hueco pero no hay una plataforma contigua, se continúa buscando; por eso puede recorrer varios niveles.
+3. Si encuentra una plataforma contigua, se detiene ahí.
+4. Si un suelo o techo intersecta el hueco o el recorrido completo antes de encontrar esa plataforma, el movimiento se bloquea: no se traspasan suelos ni techos.
+
+Mantener la tecla no repite el trayecto. Hay que soltarla y pulsar de nuevo para continuar. Si se pulsan ambas direcciones a la vez o el jugador está en el aire, el ascensor no se mueve.
+
+Las paradas resultantes de `graficos/sala_pruebas.png` son:
+
+| Ascensor | Posición lógica X | Pisos de parada (Y) | Número |
+|---|---:|---|---:|
+| Derecho | `440` | `64, 124, 188, 244` | 4 |
+| Superior izquierdo | `64` | `64, 124, 188` | 3 |
+| Extremo izquierdo | `24` | `188, 244` | 2 |
+| Central | `296` | `156, 220` | 2 |
 
 ## Referencia y decisiones de prototipo
 
-- `graficos/ImpossibleMission.png` se usa como referencia visual de los conductos verticales, las cabinas y los pasillos entre habitaciones.
-- Los fondos verde/cian del mapa Spectrum son una referencia gráfica; el QL conserva su presentación monocroma.
-- Las dos salas y las posiciones de entrada son un prototipo técnico, no una reproducción completa del mapa.
-- El ascensor se mueve automáticamente una vez activado y el jugador lo acompaña solo mientras está apoyado sobre él.
+- `graficos/sala_pruebas.png` es la referencia de la habitación; `graficos/ImpossibleMission.png` conserva el mapa completo como referencia general.
+- Se omiten deliberadamente el personaje y los robots de la imagen de referencia, además del mobiliario, objetos y decoraciones; se añadirán en fases posteriores.
+- La segunda sala es un prototipo de conexión, no una reproducción completa del mapa.
+- La API común conserva coordenadas lógicas de `512 × 256`; QL modo 8 tiene `256 × 256` píxeles físicos y la X física es `x / 2`.
 
-## Implementación prevista
+## Implementación
 
 1. Separar los datos y el dibujado de la habitación actual de su representación fija en `game/game.c`.
-2. Incorporar el estado del ascensor y las reglas de apoyo/transporte del jugador.
-3. Incorporar el estado de habitación activa y las posiciones de entrada/salida.
-4. Actualizar la demostración para probar el ascensor y la transición, conservando las pruebas de colisiones de la fase 5.
-5. Validar C89, raw PC y sintaxis QL; no dar por válida la ejecución física sin probarla.
+2. Incorporar los cuatro ascensores, sus huecos, plataformas contiguas y transporte del jugador.
+3. Detectar pulsaciones nuevas de subida/bajada para no repetir el movimiento mientras la tecla permanezca pulsada.
+4. Mantener el estado de habitación activa y las posiciones de entrada/salida.
+5. Actualizar la demostración para probar los trayectos y conservando las pruebas de colisiones de la fase 5.
+6. Validar C89, raw PC, modelo independiente y sintaxis QL; no dar por válida la ejecución física sin probarla.
 
 ## Criterios de cierre
 
-- El ascensor se detiene en sus límites y no arrastra al jugador cuando este no está sobre él.
-- La transición cambia de habitación una sola vez y coloca al jugador en la entrada correcta.
+- Cada ascensor utiliza las paradas derivadas de la referencia y no cruzan suelos ni techos.
+- El jugador viaja con el ascensor y no se arrastra cuando no está apoyado sobre él.
+- Mantener una dirección no produce trayectos consecutivos; una pulsación nueva sí.
+- La transición cambia de habitación una sola vez y coloca al jugador en una entrada segura.
 - No se pierden colisiones, inercia ni comportamiento de teclado de la fase 5.
 - Los fuentes se archivan en `fase 6/` al cerrar la fase.
 
-## Verificación prevista
+## Verificación realizada
 
-- Compilación estricta C89 y build PC con stub SDL.
-- Raw PC y modelo independiente para las posiciones relevantes.
+- Compilación estricta C89 de `game/fb.c` y `game/game.c`.
+- Build PC con stub SDL y volcados raw de 32 768 bytes.
+- Comparación byte a byte de los raw PC de los frames `0, 10, 11, 12, 14, 20 y 120` con un modelo independiente de la sala y los ascensores.
+- Pruebas directas de las sequencias de paradas 4, 3, 2 y 2, saltos sobre niveles sin plataforma, bloqueo por suelo/techo, pulsación mantenida, jugador en el aire y transiciones bidireccionales.
+- Regresiones de inercia, control en el aire y colisiones aleatorias de la fase 5.
 - Sintaxis QL con stub QDOS y prueba del mapeo de teclado.
-- Validación en Q-emuLator/QL físico y optimización de rendimiento para las fases posteriores.
+- La compilación xtc68 real y la validación en Q-emuLator/QL físico siguen pendientes; la lentitud QL se difiere a la fase 11.
 
 ## Resultado de la implementación
 
-- `game/game.c` separa los sólidos y el dibujado de dos habitaciones y mantiene el ascensor como sólido dinámico de la primera.
-- El ascensor espera en `y=96` hasta que el jugador se sube, después se mueve entre `y=96` y `y=160` y transporta al jugador solo mientras está apoyado sobre él.
-- La salida derecha de la primera sala lleva a la segunda en `(32,216)`; la salida izquierda de la segunda regresa a la primera en `(456,216)`.
-- La demo de 360 frames sube al ascensor, desciende, sale, cruza a la segunda sala y regresa; los cambios de habitación son visibles en los raw 175 y 320.
-- Los raw PC de los frames 0, 60, 120, 174, 175, 240, 319, 320 y 360 coinciden byte a byte con el modelo independiente.
-- Las pruebas directas de arrastre, límites, aterrizaje sobre el ascensor, borrado de su posición anterior, ausencia de arrastre fuera de él y transiciones bidireccionales han pasado.
-- `graficos/ImpossibleMission.png` queda documentado como referencia visual; los fondos de color del Spectrum no cambian el destino monocromo del QL.
-- Compilación C89 y sintaxis QL con stubs verificadas. La lentitud QL se difiere a la fase 11 y no se ha ejecutado QL físico.
+- `game/game.c` contiene la habitación de referencia simplificada y la segunda sala de conexión.
+- Los ascensores calculan su siguiente parada a partir de los suelos estáticos: hueco libre, plataforma contigua y ausencia de bloqueos intermedios.
+- La demo de 120 frames camina hasta el ascensor superior izquierdo, baja dos trayectos, sube uno y continúa hacia la derecha.
+- Los raw generados en PC coinciden byte a byte con el modelo independiente en los frames indicados.
 - Los fuentes todavía no se archivan en `fase 6/` porque la fase está en curso.

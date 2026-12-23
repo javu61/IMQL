@@ -59,7 +59,7 @@ static int read_key_row(char row)
 
 void plat_init(void)
 {
-    short mode = 4;
+    short mode = 8;
     short type = -1;
 
     mt_dmode(&mode, &type);
