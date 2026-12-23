@@ -3,7 +3,7 @@
 
 #define SPRITE_H 8
 #define SPRITE_BG_SIZE (FB_SPRITE_W * SPRITE_H)
-#define DEMO_FRAMES 120
+#define DEMO_FRAMES 240
 #define MOVE_X 4
 #define GRAVITY 1
 #define JUMP_VY (-24)
@@ -14,9 +14,11 @@
 #define ROOM_BOTTOM 252
 #define ROOM1_STATIC_SOLID_COUNT 16
 #define ROOM2_SOLID_COUNT 5
-#define ROOM1_ELEVATOR_COUNT 4
-#define MAX_SOLIDS (ROOM1_STATIC_SOLID_COUNT + ROOM1_ELEVATOR_COUNT)
-#define ELEVATOR_FLOOR_COUNT 6
+#define ROOM1_ELEVADOR_COUNT 4
+#define MAX_SOLIDS (ROOM1_STATIC_SOLID_COUNT + ROOM1_ELEVADOR_COUNT)
+#define ELEVADOR_FLOOR_COUNT 6
+#define ELEVADOR_FIXED_SCALE 64
+#define ELEVADOR_SPEED 27
 
 typedef struct {
     i16 x;
@@ -60,19 +62,22 @@ static const u8 sprite_mask[SPRITE_H] = {
     0x18, 0x3C, 0x7E, 0xFF, 0xFF, 0x7E, 0x3C, 0x18
 };
 
-static const i16 elevator_floor_y[ELEVATOR_FLOOR_COUNT] = {
+static const i16 elevador_floor_y[ELEVADOR_FLOOR_COUNT] = {
     64, 124, 156, 188, 220, 244
 };
 
-static RoomRect elevators[ROOM1_ELEVATOR_COUNT] = {
+static RoomRect elevadores[ROOM1_ELEVADOR_COUNT] = {
     {64, 64, 40, 8},
     {440, 64, 40, 8},
     {296, 156, 40, 8},
     {24, 188, 40, 8}
 };
 
-static const u8 elevator_initial_floor[ROOM1_ELEVATOR_COUNT] = {0, 0, 2, 3};
-static u8 elevator_floor[ROOM1_ELEVATOR_COUNT];
+static const u8 elevador_initial_floor[ROOM1_ELEVADOR_COUNT] = {0, 0, 2, 3};
+static u8 elevador_floor[ROOM1_ELEVADOR_COUNT];
+static i16 elevador_y_fixed[ROOM1_ELEVADOR_COUNT];
+static u8 elevador_target_floor[ROOM1_ELEVADOR_COUNT];
+static u8 elevador_moving[ROOM1_ELEVADOR_COUNT];
 
 static u8 current_room;
 static RoomRect room_solids[MAX_SOLIDS];
@@ -98,8 +103,8 @@ static void load_room(u8 room)
         }
         room_static_count = ROOM1_STATIC_SOLID_COUNT;
         room_solid_count = room_static_count;
-        for (i = 0; i < ROOM1_ELEVATOR_COUNT; ++i) {
-            room_solids[room_solid_count] = elevators[i];
+        for (i = 0; i < ROOM1_ELEVADOR_COUNT; ++i) {
+            room_solids[room_solid_count] = elevadores[i];
             ++room_solid_count;
         }
     } else {
@@ -135,7 +140,7 @@ static void draw_platform(u8 *fb, i16 x, i16 y, i16 w, i16 h)
     fb_hline(fb, x, y, w, COL_WHITE);
 }
 
-static void draw_elevator(u8 *fb, const RoomRect *r)
+static void draw_elevador(u8 *fb, const RoomRect *r)
 {
     i16 i;
     i16 j;
@@ -170,8 +175,8 @@ static void draw_room(u8 *fb)
         }
     }
     if (current_room == 0) {
-        for (i = 0; i < ROOM1_ELEVATOR_COUNT; ++i) {
-            draw_elevator(fb, &elevators[i]);
+        for (i = 0; i < ROOM1_ELEVADOR_COUNT; ++i) {
+            draw_elevador(fb, &elevadores[i]);
         }
     }
 }
@@ -237,12 +242,12 @@ static int sprite_supported(i16 x, i16 y)
     return 0;
 }
 
-static int elevator_blocked_at(int index, i16 y)
+static int elevador_blocked_at(int index, i16 y)
 {
     int i;
     const RoomRect *e;
 
-    e = &elevators[index];
+    e = &elevadores[index];
     for (i = 0; i < ROOM1_STATIC_SOLID_COUNT; ++i) {
         if (room1_solids[i].y < y + e->h &&
             room1_solids[i].y + room1_solids[i].h > y &&
@@ -254,14 +259,14 @@ static int elevator_blocked_at(int index, i16 y)
     return 0;
 }
 
-static int elevator_has_contiguous_floor(int index, int level)
+static int elevador_has_contiguous_floor(int index, int level)
 {
     int i;
     i16 y;
     const RoomRect *e;
 
-    e = &elevators[index];
-    y = elevator_floor_y[level];
+    e = &elevadores[index];
+    y = elevador_floor_y[level];
     for (i = 0; i < ROOM1_STATIC_SOLID_COUNT; ++i) {
         if (room1_solids[i].y == y &&
             (room1_solids[i].x + room1_solids[i].w == e->x ||
@@ -272,16 +277,16 @@ static int elevator_has_contiguous_floor(int index, int level)
     return 0;
 }
 
-static int elevator_next_floor(int index, int direction)
+static int elevador_next_floor(int index, int direction)
 {
     int level;
 
-    level = (int)elevator_floor[index] + direction;
-    while (level >= 0 && level < ELEVATOR_FLOOR_COUNT) {
-        if (elevator_blocked_at(index, elevator_floor_y[level])) {
+    level = (int)elevador_floor[index] + direction;
+    while (level >= 0 && level < ELEVADOR_FLOOR_COUNT) {
+        if (elevador_blocked_at(index, elevador_floor_y[level])) {
             return -1;
         }
-        if (elevator_has_contiguous_floor(index, level)) {
+        if (elevador_has_contiguous_floor(index, level)) {
             return level;
         }
         level += direction;
@@ -289,14 +294,14 @@ static int elevator_next_floor(int index, int direction)
     return -1;
 }
 
-static int elevator_path_blocked(int index, i16 old_y, i16 new_y)
+static int elevador_path_blocked(int index, i16 old_y, i16 new_y)
 {
     int i;
     i16 top;
     i16 bottom;
     const RoomRect *e;
 
-    e = &elevators[index];
+    e = &elevadores[index];
     top = old_y < new_y ? old_y : new_y;
     bottom = old_y > new_y ? old_y : new_y;
     for (i = 0; i < ROOM1_STATIC_SOLID_COUNT; ++i) {
@@ -310,39 +315,84 @@ static int elevator_path_blocked(int index, i16 old_y, i16 new_y)
     return 0;
 }
 
-static void move_elevators(u8 *fb, u16 pressed)
+static void advance_elevador(int index)
+{
+    i16 current;
+    i16 target;
+
+    current = elevador_y_fixed[index];
+    target = (i16)(elevador_floor_y[elevador_target_floor[index]] *
+                   ELEVADOR_FIXED_SCALE);
+    if (current < target) {
+        current = (i16)(current + ELEVADOR_SPEED);
+        if (current > target) {
+            current = target;
+        }
+    } else if (current > target) {
+        current = (i16)(current - ELEVADOR_SPEED);
+        if (current < target) {
+            current = target;
+        }
+    }
+    elevador_y_fixed[index] = current;
+    elevadores[index].y = (i16)(current / ELEVADOR_FIXED_SCALE);
+    if (current == target) {
+        elevador_moving[index] = 0;
+        elevador_floor[index] = elevador_target_floor[index];
+    }
+}
+
+static void update_elevadores(u8 *fb, u16 pressed)
 {
     int i;
+    int rider;
     int target_floor;
+    int moved;
     i16 old_y;
-    i16 new_y;
     i16 dy;
 
-    if (current_room != 0 || pressed == 0 ||
-        pressed == (KEY_UP | KEY_DOWN) || !player_on_ground) {
+    if (current_room != 0) {
         return;
     }
-    for (i = 0; i < ROOM1_ELEVATOR_COUNT; ++i) {
-        if (!sprite_supported_by(sprite_x, sprite_y, &elevators[i])) {
+    rider = -1;
+    if (player_on_ground) {
+        for (i = 0; i < ROOM1_ELEVADOR_COUNT; ++i) {
+            if (sprite_supported_by(sprite_x, sprite_y, &elevadores[i])) {
+                rider = i;
+                break;
+            }
+        }
+    }
+    if (pressed != 0 && pressed != (KEY_UP | KEY_DOWN) && rider >= 0 &&
+        !elevador_moving[rider]) {
+        target_floor = elevador_next_floor(rider, pressed == KEY_UP ? -1 : 1);
+        if (target_floor >= 0 &&
+            elevador_floor_y[target_floor] != elevadores[rider].y &&
+            !elevador_path_blocked(rider, elevadores[rider].y,
+                                   elevador_floor_y[target_floor])) {
+            elevador_target_floor[rider] = (u8)target_floor;
+            elevador_moving[rider] = 1;
+        }
+    }
+    moved = 0;
+    for (i = 0; i < ROOM1_ELEVADOR_COUNT; ++i) {
+        if (!elevador_moving[i]) {
             continue;
         }
-        target_floor = elevator_next_floor(i, pressed == KEY_UP ? -1 : 1);
-        if (target_floor < 0) {
-            return;
+        old_y = elevadores[i].y;
+        advance_elevador(i);
+        dy = (i16)(elevadores[i].y - old_y);
+        room_solids[ROOM1_STATIC_SOLID_COUNT + i] = elevadores[i];
+        if (i == rider && player_on_ground) {
+            sprite_y = (i16)(sprite_y + dy);
+            player_y_fixed = (i16)(sprite_y * FIXED_SCALE);
         }
-        old_y = elevators[i].y;
-        new_y = elevator_floor_y[target_floor];
-        if (new_y == old_y || elevator_path_blocked(i, old_y, new_y)) {
-            return;
+        if (dy != 0) {
+            moved = 1;
         }
-        dy = (i16)(new_y - old_y);
-        elevators[i].y = new_y;
-        elevator_floor[i] = (u8)target_floor;
-        room_solids[ROOM1_STATIC_SOLID_COUNT + i] = elevators[i];
-        sprite_y = (i16)(sprite_y + dy);
-        player_y_fixed = (i16)(sprite_y * FIXED_SCALE);
+    }
+    if (moved) {
         redraw_room_and_sprite(fb);
-        return;
     }
 }
 
@@ -372,9 +422,12 @@ void game_init(u8 *fb)
 {
     int i;
 
-    for (i = 0; i < ROOM1_ELEVATOR_COUNT; ++i) {
-        elevator_floor[i] = elevator_initial_floor[i];
-        elevators[i].y = elevator_floor_y[elevator_initial_floor[i]];
+    for (i = 0; i < ROOM1_ELEVADOR_COUNT; ++i) {
+        elevador_floor[i] = elevador_initial_floor[i];
+        elevadores[i].y = elevador_floor_y[elevador_initial_floor[i]];
+        elevador_y_fixed[i] = (i16)(elevadores[i].y * ELEVADOR_FIXED_SCALE);
+        elevador_target_floor[i] = elevador_initial_floor[i];
+        elevador_moving[i] = 0;
     }
     previous_vertical = 0;
     set_room(0, 136, 56, fb);
@@ -406,7 +459,7 @@ void game_frame(u8 *fb, u16 keys)
         }
     }
 
-    move_elevators(fb, pressed);
+    update_elevadores(fb, pressed);
     nx = sprite_x;
     ny = sprite_y;
     old_y = sprite_y;
@@ -487,13 +540,10 @@ u16 game_demo_keys(u16 frame)
     if (frame < 10) {
         return KEY_LEFT;
     }
-    if (frame == 10 || frame == 12) {
+    if (frame == 10) {
         return KEY_DOWN;
     }
-    if (frame == 14) {
-        return KEY_UP;
-    }
-    if (frame >= 20 && frame < 100) {
+    if (frame >= 170 && frame < 200) {
         return KEY_RIGHT;
     }
     if (frame < DEMO_FRAMES) {

@@ -11,7 +11,7 @@ No se plantea inventar un juego distinto ni rediseñar arbitrariamente las habit
 ## 2. Mecánicas que se estudiarán
 
 - Desplazamiento del personaje, carrera, salto, caídas y colisiones.
-- Plataformas, pasillos y ascensores.
+- Plataformas, pasillos y elevadores.
 - Exploración de habitaciones y conexiones entre ellas.
 - Robots, movimientos, patrones de vigilancia y consecuencias del contacto.
 - Registro y búsqueda de mobiliario u objetos.
@@ -33,14 +33,14 @@ Antes de convertir todos los recursos se probará una habitación y el personaje
 
 El motor utilizará recursos compactos y un formato de dibujo coherente con el framebuffer del QL. Se evitará duplicar fondos completos en RAM.
 
-**Referencia gráfica:** `graficos/ImpossibleMission.png` contiene el mapa completo del Spectrum. Para las pruebas de la fase 6 se utiliza `graficos/sala_pruebas.png`, simplificada a paredes, suelos y ascensores. El fondo es cian; los suelos son placas horizontales amarillas y negras, y los ascensores usan el mismo esquema con rayas diagonales.
+**Referencia gráfica:** `graficos/ImpossibleMission.png` contiene el mapa completo del Spectrum. Para las pruebas de la fase 6 se utiliza `graficos/sala_pruebas.png`, simplificada a paredes, suelos y elevadores. El fondo es cian; los suelos son placas horizontales amarillas y negras, y los elevadores usan el mismo esquema con rayas diagonales.
 
 ## 4. Modelo del juego
 
 Se propone separar:
 
 1. **Estado global:** partida, tiempo, progreso, mapa y puzle.
-2. **Habitación activa:** plataformas, mobiliario, ascensores y robots presentes.
+2. **Habitación activa:** plataformas, mobiliario, elevadores y robots presentes.
 3. **Jugador:** posición, movimiento, animación y estado.
 4. **Reglas:** colisiones, interacción, eventos y transiciones.
 5. **Recursos:** sprites, máscaras, datos de salas y elementos de interfaz.
@@ -55,25 +55,26 @@ Acciones lógicas previstas: izquierda, derecha, arriba, abajo, acción/salto, p
 
 El sonido inicial consistirá en **pitidos simples**. No se utilizará audio digitalizado ni se exigirá hardware sonoro adicional.
 
-## 6. Ascensores
+## 6. Elevadores
 
-Los ascensores son elementos móviles de la habitación de referencia `graficos/sala_pruebas.png`. Su comportamiento forma parte del diseño permanente, no solo de la implementación de la fase 6.
+Los elevadores son elementos móviles de la habitación de referencia `graficos/sala_pruebas.png`. Su comportamiento forma parte del diseño permanente, no solo de la implementación de la fase 6.
 
 ### Regla de movimiento
 
-- Solo se acciona cuando el jugador está apoyado sobre el ascensor.
+- Solo se acciona cuando el jugador está apoyado sobre el elevador.
+- El desplazamiento es continuo y a velocidad constante. A 50 Hz, un piso habitual de 32 píxeles lógicos tarda aproximadamente 1,5 s; los huecos más altos tardan proporcionalmente más.
 - `ARRIBA` o `ABAJO` produce un trayecto hasta el siguiente piso contiguo accesible por pulsación nueva.
-- Si el ascensor cabe en el hueco pero no hay una plataforma contigua, se continúa buscando; por eso puede recorrer varios niveles.
+- Si el elevador cabe en el hueco pero no hay una plataforma contigua, se continúa buscando; por eso puede recorrer varios niveles.
 - Si un suelo o techo intersecta el hueco o el recorrido completo antes de encontrar esa plataforma, el movimiento se bloquea: no se traspasan suelos ni techos.
 - Mantener la tecla no repite el trayecto. Hay que soltarla y pulsar de nuevo para continuar.
-- Si se pulsan ambas direcciones a la vez o el jugador está en el aire, el ascensor no se mueve.
-- El jugador viaja con el ascensor solo mientras está apoyado sobre él.
+- Si se pulsan ambas direcciones a la vez o el jugador está en el aire, el elevador no se mueve.
+- El jugador viaja con el elevador solo mientras está apoyado sobre él.
 
 ### Paradas de la habitación de referencia
 
-Las coordenadas son lógicas; cada fila indica la X del ascensor y los valores Y de sus paradas.
+Las coordenadas son lógicas; cada fila indica la X del elevador y los valores Y de sus paradas.
 
-| Ascensor | X | Paradas Y | Número |
+| Elevador | X | Paradas Y | Número |
 |---|---:|---|---:|
 | Derecho | `440` | `64, 124, 188, 244` | 4 |
 | Superior izquierdo | `64` | `64, 124, 188` | 3 |
@@ -94,7 +95,7 @@ Si se confirman reglas aleatorias, el generador de partidas deberá poder utiliz
 | 03 | Sprites monocromos con máscaras y borrado correcto | Cerrada |
 | 04 | Una habitación de prueba | Cerrada |
 | 05 | Jugador, movimiento, salto y colisiones | Cerrada |
-| 06 | Ascensores y conexiones | En curso |
+| 06 | Elevadores y conexiones | En curso |
 | 07 | Robots y muerte | - |
 | 08 | Mobiliario, búsqueda y objetos | - |
 | 09 | Mapa, generación y puzle | - |
