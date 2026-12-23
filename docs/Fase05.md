@@ -14,6 +14,7 @@
 - Aterrizaje sobre la parte superior de una plataforma y parada horizontal ante un muro.
 - Guion determinista de 120 fotogramas que ejerza desplazamiento, salto y aterrizaje, y termine en la posición inicial.
 - Conservación del framebuffer, la máscara del sprite y el búfer de 64 bytes de fondo.
+- Teclado real en QL mediante `MT.IPCOM`: cursores, `SPACE`/`CTRL` para saltar y `ESC` para salir.
 
 No se incluyen animación del jugador, ascensores, robots, muerte, varias habitaciones ni validación física en QL; esta última queda para la fase 11. El parpadeo QL se mantiene aparte para el trabajo de sincronización.
 
@@ -51,5 +52,6 @@ No se incluyen animación del jugador, ascensores, robots, muerte, varias habita
 - Los raw PC de los fotogramas 0, 30, 60, 90 y 120 coinciden byte a byte con el modelo independiente; posiciones `(64,88)`, `(184,63)`, `(144,65)`, `(64,88)` y `(64,88)`, con checksum `538752` en todos ellos.
 - La prueba específica de inercia confirma que, al saltar con derecha y soltar las teclas, `sprite_x` avanza `MOVE_X` por frame; en el suelo se detiene.
 - Las pruebas adicionales de caída al suelo (`y=216`), parada ante el muro (`x=216`), salto solo desde apoyo y 100.000 frames aleatorios sin colisiones inválidas han pasado.
+- `platform_ql/platform_ql.c` lee el teclado QL real con `MT.IPCOM` y ya no utiliza el guion automático.
 - Compilación estricta C89 y sintaxis QL con stub QDOS verificadas; no se ha ejecutado QL físico.
 - Los fuentes todavía no se archivan en `fase 5/` porque la fase está en curso.

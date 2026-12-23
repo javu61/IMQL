@@ -9,9 +9,18 @@
 #define SD_SCRB 0x32
 #define DEFAULT_SCREEN_BASE ((u8 *)0x20000L)
 #define WAIT_LOOPS 2500
+#define QL_ROW_CURSORS 1
+#define QL_ROW_MODIFIERS 7
+#define QL_DOWN 0x80
+#define QL_SPACE 0x40
+#define QL_RIGHT 0x10
+#define QL_ESC 0x08
+#define QL_UP 0x04
+#define QL_LEFT 0x02
+#define QL_CTRL 0x02
 
 static u8 *screen_base = DEFAULT_SCREEN_BASE;
-static u16 frame;
+static char key_params[8] = {9, 1, 0, 0, 0, 0, 0, 2};
 
 static void detect_screen_base(void)
 {
@@ -42,6 +51,12 @@ static void detect_screen_base(void)
     }
 }
 
+static int read_key_row(char row)
+{
+    key_params[6] = row;
+    return mt_ipcom(key_params);
+}
+
 void plat_init(void)
 {
     short mode = 4;
@@ -49,7 +64,6 @@ void plat_init(void)
 
     mt_dmode(&mode, &type);
     detect_screen_base();
-    frame = 0;
 }
 
 void plat_shutdown(void)
@@ -80,14 +94,44 @@ void plat_present(void)
 
 u16 plat_keys(void)
 {
-    return game_demo_keys(frame);
+    u16 keys;
+    int row_cursors;
+    int row_modifiers;
+
+    keys = 0;
+    row_cursors = read_key_row(QL_ROW_CURSORS);
+    if (row_cursors >= 0) {
+        if (row_cursors & QL_LEFT) {
+            keys |= KEY_LEFT;
+        }
+        if (row_cursors & QL_RIGHT) {
+            keys |= KEY_RIGHT;
+        }
+        if (row_cursors & QL_UP) {
+            keys |= KEY_UP;
+        }
+        if (row_cursors & QL_DOWN) {
+            keys |= KEY_DOWN;
+        }
+        if (row_cursors & QL_SPACE) {
+            keys |= KEY_FIRE;
+        }
+        if (row_cursors & QL_ESC) {
+            keys |= KEY_QUIT;
+        }
+    }
+
+    row_modifiers = read_key_row(QL_ROW_MODIFIERS);
+    if (row_modifiers >= 0 && (row_modifiers & QL_CTRL)) {
+        keys |= KEY_FIRE;
+    }
+    return keys;
 }
 
 void plat_wait_frame(void)
 {
     volatile u32 i;
 
-    frame++;
     for (i = 0; i < WAIT_LOOPS; i++) {
     }
 }

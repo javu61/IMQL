@@ -57,7 +57,12 @@ Evitar en bucles críticos operaciones de 32 bits costosas, conversiones inneces
 
 ## 5. Teclado
 
-La interfaz actual consulta **estado de teclas** mediante `plat_keys()`, no eventos SDL2. El borrador anterior proponía `KEYROW` a través del IPC del QL. Hay que verificar la API, disponibilidad, lectura simultánea y detección de liberación de teclas antes de adoptarla definitivamente.
+La capa QL consulta **estado de teclas** mediante `plat_keys()`, sin depender de un canal de consola. Usa `MT.IPCOM` comando 9 —el mismo mecanismo de `keyrow()` de C68— para leer directamente las filas 1 y 7 del teclado:
+
+- Fila 1: flecha izquierda (`0x02`), arriba (`0x04`), derecha (`0x10`), `ESC` (`0x08`), `SPACE` (`0x40`) y abajo (`0x80`).
+- Fila 7: `CTRL` (`0x02`).
+
+`SPACE` o `CTRL` producen `KEY_FIRE`; `ESC` produce `KEY_QUIT` y cierra el bucle para guardar `mdv1_imql.raw`. La lectura devuelve el estado simultáneo de las teclas y los errores IPC negativos se ignoran. El guion `--demo` se mantiene solo en PC. La lectura directa puede tener problemas de ghosting con ciertas combinaciones y debe validarse en Q-emuLator y QL físico; la compilación con stub no demuestra ese comportamiento.
 
 ## 6. Temporización
 
@@ -85,7 +90,7 @@ El borrador anterior documentaba pruebas con QEMU m68k y escritura en `0x20000`;
 
 1. Compilar el código común existente con C68.
 2. Verificar la base del framebuffer, el modo gráfico y la igualdad de los volcados raw de la fase 1.
-3. Implementar y probar teclado, temporización real y pitido; no usar `SV_RAND` como reloj.
+3. Validar en Q-emuLator y QL físico el teclado, la temporización real y el pitido; no usar `SV_RAND` como reloj.
 4. Medir memoria y rendimiento en el QL de 128 KB.
 5. Determinar soporte de almacenamiento y carga de habitaciones.
 
