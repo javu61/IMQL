@@ -104,6 +104,62 @@ void fb_frame(u8 *fb, i16 x, i16 y, i16 w, i16 h, u8 col)
     fb_vline(fb, (i16)(x + w - 1), y, h, col);
 }
 
+u8 fb_getpixel(const u8 *fb, i16 x, i16 y)
+{
+    const u8 *p;
+    u8 mask;
+
+    if (x < 0 || x >= FB_W || y < 0 || y >= FB_H) {
+        return COL_BLACK;
+    }
+    p = fb + ((u16)y << 7) + ((u16)(x >> 3) << 1);
+    mask = (u8)(0x80 >> (x & 7));
+    return (u8)((((p[0] & mask) != 0) ? 2 : 0) |
+                (((p[1] & mask) != 0) ? 1 : 0));
+}
+
+void fb_sprite_save(const u8 *fb, i16 x, i16 y, i16 h, u8 *background)
+{
+    i16 row;
+    i16 col;
+
+    for (row = 0; row < h; row++) {
+        for (col = 0; col < FB_SPRITE_W; col++) {
+            background[row * FB_SPRITE_W + col] =
+                fb_getpixel(fb, (i16)(x + col), (i16)(y + row));
+        }
+    }
+}
+
+void fb_sprite_restore(u8 *fb, i16 x, i16 y, i16 h, const u8 *background)
+{
+    i16 row;
+    i16 col;
+
+    for (row = 0; row < h; row++) {
+        for (col = 0; col < FB_SPRITE_W; col++) {
+            fb_pset(fb, (i16)(x + col), (i16)(y + row),
+                    background[row * FB_SPRITE_W + col]);
+        }
+    }
+}
+
+void fb_sprite_draw(u8 *fb, i16 x, i16 y, i16 h, const u8 *rows, const u8 *mask, u8 col)
+{
+    i16 row;
+    i16 column;
+    u8 bit;
+
+    for (row = 0; row < h; row++) {
+        for (column = 0; column < FB_SPRITE_W; column++) {
+            bit = (u8)(0x80 >> column);
+            if ((mask[row] & bit) != 0 && (rows[row] & bit) != 0) {
+                fb_pset(fb, (i16)(x + column), (i16)(y + row), col);
+            }
+        }
+    }
+}
+
 void fb_blit8(u8 *fb, i16 x, i16 y, i16 h, const u8 *rows)
 {
     i16 i, yy;
