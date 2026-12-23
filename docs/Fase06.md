@@ -1,33 +1,35 @@
-# Fase 6: Ascensores y conexiones
+# Fase 6: Elevadores y conexiones
 
-**Estado:** en curso; alcance confirmado: habitación de referencia, ascensores por huecos y transiciones
+**Estado:** en curso; alcance confirmado: habitación de referencia, elevadores por huecos y transiciones
 
-**Objetivo:** disponer de una primera implementación verificable de la habitación de pruebas facilitada, con paredes, suelos y ascensores, sin incorporar todavía robots, objetos, mobiliario ni reglas completas del juego.
+**Objetivo:** disponer de una primera implementación verificable de la habitación de pruebas facilitada, con paredes, suelos y elevadores, sin incorporar todavía robots, objetos, mobiliario ni reglas completas del juego.
 
 ## Alcance
 
-- Primera habitación basada en `graficos/sala_pruebas.png`, simplificada a paredes, suelos y ascensores.
-- Fondo cian, suelos de placas horizontales amarillas y negras, y ascensores con rayas diagonales.
-- Cuatro ascensores con paradas determinadas por los huecos y las plataformas contiguas de la referencia.
-- Transporte del jugador cuando está apoyado sobre el ascensor.
+- Primera habitación basada en `graficos/sala_pruebas.png`, simplificada a paredes, suelos y elevadores.
+- Fondo cian, suelos de placas horizontales amarillas y negras, y elevadores con rayas diagonales.
+- Cuatro elevadores con paradas determinadas por los huecos y las plataformas contiguas de la referencia.
+- Transporte del jugador cuando está apoyado sobre el elevador.
 - Segunda sala conservada para las transiciones laterales ya probadas; la entrada de retorno a la primera queda en `(104,116)`.
 - Controles y física de la fase 5, sin control horizontal en el aire.
 - Presentación QL modo 8 y demostración determinista en PC; lectura de teclado real en QL.
 
-## Regla de movimiento de los ascensores
+## Regla de movimiento de los elevadores
 
 Cada pulsación nueva de `ARRIBA` o `ABAJO` produce un trayecto hasta el siguiente piso contiguo accesible:
 
 1. Se examinan los niveles siguientes en la dirección pedida.
-2. Si el ascensor cabe en el hueco pero no hay una plataforma contigua, se continúa buscando; por eso puede recorrer varios niveles.
+2. Si el elevador cabe en el hueco pero no hay una plataforma contigua, se continúa buscando; por eso puede recorrer varios niveles.
 3. Si encuentra una plataforma contigua, se detiene ahí.
 4. Si un suelo o techo intersecta el hueco o el recorrido completo antes de encontrar esa plataforma, el movimiento se bloquea: no se traspasan suelos ni techos.
 
-Mantener la tecla no repite el trayecto. Hay que soltarla y pulsar de nuevo para continuar. Si se pulsan ambas direcciones a la vez o el jugador está en el aire, el ascensor no se mueve.
+El movimiento es continuo y a velocidad constante, sin salto instantáneo entre niveles. Se usa punto fijo de `27/64` píxel lógico por frame a 50 Hz: un piso habitual de 32 px tarda aproximadamente 1,5 s y las distancias mayores tardan proporcionalmente más.
+
+Mantener la tecla no repite el trayecto. Hay que soltarla y pulsar de nuevo para continuar. Si se pulsan ambas direcciones a la vez o el jugador está en el aire, el elevador no se mueve.
 
 Las paradas resultantes de `graficos/sala_pruebas.png` son:
 
-| Ascensor | Posición lógica X | Pisos de parada (Y) | Número |
+| Elevador | Posición lógica X | Pisos de parada (Y) | Número |
 |---|---:|---|---:|
 | Derecho | `440` | `64, 124, 188, 244` | 4 |
 | Superior izquierdo | `64` | `64, 124, 188` | 3 |
@@ -44,16 +46,16 @@ Las paradas resultantes de `graficos/sala_pruebas.png` son:
 ## Implementación
 
 1. Separar los datos y el dibujado de la habitación actual de su representación fija en `game/game.c`.
-2. Incorporar los cuatro ascensores, sus huecos, plataformas contiguas y transporte del jugador.
-3. Detectar pulsaciones nuevas de subida/bajada para no repetir el movimiento mientras la tecla permanezca pulsada.
+2. Incorporar los cuatro elevadores, sus huecos, plataformas contiguas y transporte del jugador.
+3. Detectar pulsaciones nuevas de subida/bajada y animar el trayecto a velocidad constante para no repetirlo mientras la tecla permanezca pulsada.
 4. Mantener el estado de habitación activa y las posiciones de entrada/salida.
 5. Actualizar la demostración para probar los trayectos y conservando las pruebas de colisiones de la fase 5.
 6. Validar C89, raw PC, modelo independiente y sintaxis QL; no dar por válida la ejecución física sin probarla.
 
 ## Criterios de cierre
 
-- Cada ascensor utiliza las paradas derivadas de la referencia y no cruzan suelos ni techos.
-- El jugador viaja con el ascensor y no se arrastra cuando no está apoyado sobre él.
+- Cada elevador utiliza las paradas derivadas de la referencia y no cruzan suelos ni techos.
+- El jugador viaja con el elevador y no se arrastra cuando no está apoyado sobre él.
 - Mantener una dirección no produce trayectos consecutivos; una pulsación nueva sí.
 - La transición cambia de habitación una sola vez y coloca al jugador en una entrada segura.
 - No se pierden colisiones, inercia ni comportamiento de teclado de la fase 5.
@@ -63,8 +65,8 @@ Las paradas resultantes de `graficos/sala_pruebas.png` son:
 
 - Compilación estricta C89 de `game/fb.c` y `game/game.c`.
 - Build PC con stub SDL y volcados raw de 32 768 bytes.
-- Comparación byte a byte de los raw PC de los frames `0, 10, 11, 12, 14, 20 y 120` con un modelo independiente de la sala y los ascensores.
-- Pruebas directas de las sequencias de paradas 4, 3, 2 y 2, saltos sobre niveles sin plataforma, bloqueo por suelo/techo, pulsación mantenida, jugador en el aire y transiciones bidireccionales.
+- Comparación byte a byte de los raw PC de los frames `0, 10, 11, 50, 100, 152, 160, 170, 200 y 240` con un modelo independiente de la sala y los elevadores continuos.
+- Pruebas directas de las sequencias de paradas 4, 3, 2 y 2, velocidad constante, duración por distancia, saltos sobre niveles sin plataforma, bloqueo por suelo/techo, pulsación mantenida, jugador en el aire y transiciones bidireccionales.
 - Regresiones de inercia, control en el aire y colisiones aleatorias de la fase 5.
 - Sintaxis QL con stub QDOS y prueba del mapeo de teclado.
 - La compilación xtc68 real y la validación en Q-emuLator/QL físico siguen pendientes; la lentitud QL se difiere a la fase 11.
@@ -72,7 +74,7 @@ Las paradas resultantes de `graficos/sala_pruebas.png` son:
 ## Resultado de la implementación
 
 - `game/game.c` contiene la habitación de referencia simplificada y la segunda sala de conexión.
-- Los ascensores calculan su siguiente parada a partir de los suelos estáticos: hueco libre, plataforma contigua y ausencia de bloqueos intermedios.
-- La demo de 120 frames camina hasta el ascensor superior izquierdo, baja dos trayectos, sube uno y continúa hacia la derecha.
+- Los elevadores calculan su siguiente parada a partir de los suelos estáticos: hueco libre, plataforma contigua y ausencia de bloqueos intermedios.
+- La demo de 240 frames camina hasta el elevador superior izquierdo, inicia un descenso continuo hasta el siguiente piso contiguo y después se desplaza hacia la derecha.
 - Los raw generados en PC coinciden byte a byte con el modelo independiente en los frames indicados.
 - Los fuentes todavía no se archivan en `fase 6/` porque la fase está en curso.
