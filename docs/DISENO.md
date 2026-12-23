@@ -98,8 +98,8 @@ Un patrón de damas de 1 píxel y otro de 2 píxeles.
 2. Equivalencia píxel a píxel
 
 PC: el programa guarda la imagen en PGM, como ya hace --dump, y añado una opción para guardar los 32 768 bytes crudos del framebuffer.
-QL: tengo que volcar la pantalla del emulador. Dos formas: SBYTES de 0x20000 a un fichero desde el propio programa (la que prefiero, porque no depende del emulador), o la captura de Q-emuLator. Necesito saber cuál te resulta más cómoda.
-Comparación: un script en PowerShell (tools o xtc68) compara el volcado crudo del QL con el del PC y marca el primer byte distinto. Sin Python, como pediste.
+QL: tengo que volcar la pantalla del emulador. SBYTES de 0x20000 a un fichero desde el propio programa, usar la dirección que obtengas de MT.INF para el volcado, no la constante, así el test también valida el punto 3
+Comparación: un script en PowerShell (tools o xtc68) compara el volcado crudo del QL con el del PC y marca el primer byte distinto. 
 
 3. Cierre de lo pendiente que afecta a la fase 0
 
@@ -112,10 +112,22 @@ Líneas rectas arbitrarias solo si hacen falta; ahora solo hay horizontales, ver
 5. Qué entra en la fase 2 y qué no
 Los sprites con máscara y el sprite móvil quedan para la fase 2, como indica la tabla. En la fase 1 solo dejo verificado el formato y las primitivas.
 
+**Revisar con esto**
+- En la pantalla de patrones, añade desplazamientos impares: un rectángulo que empiece en x=3 y cruce varios bytes, y lo mismo en y con una línea que toque la última fila (255). Los errores de stride y de máscara suelen aparecer solo en offsets que no son ni 0 ni alineados.
+
+- Un checksum rápido en pantalla: mientras depuras, imprimir la suma simple de los 32.768 bytes (con aritmética de 32 bits portable) te dice en 5 segundos si dos volcados difieren, antes de ir al diff byte a byte. Es una línea de código en ambas plataformas.
+
+- MT.INF y el contador: bien encaminado. MT.INF te da la base de las variables de sistema y de ahí salen tanto SCRBase como el contador de 50 Hz; la dirección absoluta $2802E solo es válida si la base es la estándar. Implementalo como "sysvar base + offset" detrás de plat_* y verifica el offset real en el debugger de Q-emuLator antes de darlo por bueno. Y bajo QPC2/PtrGen la base de pantalla puede no ser 0x20000, así que el punto 3 es más urgente de lo que parece: es lo que hará que el código funcione igual en los tres entornos.
+
+- Parpadeo: cuando llegues a él, el camino barato primero es sincronizar el borrado con el contador de 50 Hz (esperar cambio de frame antes del borrado en franjas). Si no basta, el orden respecto al haz. No es necesario decidirlo ahora, pero evita diseñar primitivas que lo dificulten (por eso el borrado por regiones/bytes ya lo tienes bien orientado).
+
+- Script de comparación: que el PowerShell compare tamaño primero, luego busque el primer byte distinto y reporte también cuántos bytes difieren y en qué líneas/región caen (offset/128 = línea). Saber que todos los errores están en la primera línea de cada plano ya te dice casi qué bug es.
+
+
 **Orden**:
 
 Pantalla de patrones y volcado crudo en PC.
 Lo mismo en el QL, con el volcado a fichero.
-Script de comparación en PowerShell.
 Dirección de pantalla y contador con MT.INF.
+Script de comparación en PowerShell.
 Documentar el resultado en NOTAS_QL §2.
