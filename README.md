@@ -17,20 +17,22 @@ El código común contendrá lógica, habitaciones, colisiones y dibujo. Las fun
 
 ## Organización
 
-- `game/`: código C común.
+- `game/`: código C común; `game/game.c` contiene la pantalla de patrones de la fase 1.
 - `platform_pc/`: implementación SDL2.
 - `platform_ql/`: implementación QL.
 - `xtc68/`: scripts de compilación para QL (`compilar.bat`, `Convert-QDOS.ps1`).
-- `hola/`: Hola Mundo de prueba de la cadena de compilación (PC y QL).
+- `hola/`: copia de trabajo del Hola Mundo para mantener los makes actuales.
+- `fase 0/`: archivo de la fase 0; `Fase 1/`: archivo de la fase 1 al cerrarla.
+- `tools/compare_fb.ps1`: comparación de volcados raw PC/QL.
 - `docs/DISENO.md`: reglas, mecánicas y adaptación del juego.
 - `docs/NOTAS_QL.md`: restricciones, implementación y pruebas en QL.
 - `docs/NOTAS_PC.md`: instalación, compilación y depuración en PC.
 
 ## Estado
 
-**Fase actual: revisión y adaptación del prototipo existente.** La cadena independiente de prueba `xtc68 → ejecutable QDOS → conversión de cabecera` ya ha ejecutado un «Hola Mundo» en Q-emuLator 4 y QPC2. Esto **no equivale** a haber compilado y validado IMQL con xtc68.
+**Fase actual: fase 1, formato de pantalla y primitivas gráficas equivalentes.** `game/game.c` contiene la pantalla de patrones y las plataformas pueden generar volcados raw de 32 768 bytes. La comparación visual y la validación del volcado QL todavía están pendientes; la fase no se da por cerrada.
 
-Próximo hito: adaptar el prototipo gráfico a GCC/MSYS2 y xtc68, verificar el formato de pantalla y mostrar un sprite móvil en ambas plataformas, midiendo memoria y rendimiento en el QL físico cuando sea posible.
+La fase 0 queda archivada en `fase 0/`; `hola/` mantiene la copia usada por los makes existentes.
 
 ## Criterios de trabajo
 

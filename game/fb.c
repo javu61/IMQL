@@ -12,12 +12,23 @@ static void put_mask(u8 *p, u8 mask, u8 col)
 
 void fb_clear(u8 *fb)
 {
-    u16 i;
-    u16 *w = (u16 *)fb;
+    u32 i;
 
-    for (i = 0; i < (FB_SIZE >> 1); i++) {
-        w[i] = 0;
+    for (i = 0; i < (u32)FB_SIZE; i++) {
+        fb[i] = 0;
     }
+}
+
+u32 fb_checksum(const u8 *fb)
+{
+    u32 sum;
+    u32 i;
+
+    sum = 0;
+    for (i = 0; i < (u32)FB_SIZE; i++) {
+        sum += (u32)fb[i];
+    }
+    return sum;
 }
 
 void fb_pset(u8 *fb, i16 x, i16 y, u8 col)

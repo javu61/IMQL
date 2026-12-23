@@ -28,9 +28,10 @@ La migración de **IMQL** a esta cadena está pendiente. No se deben confundir l
 
 - Pantalla QL modo 4: **512 × 256**, cuatro colores, **2 bits por píxel**.
 - Memoria de pantalla: **32.768 bytes**.
-- Dirección base típica del QL original: **0x20000**; encapsularla en la plataforma y verificarla en el entorno de ejecución.
-- La disposición de bits y planos de color no equivale a empaquetar píxeles consecutivos de dos bits. Comprobarla con patrones conocidos antes de implementar sprites.
+- La dirección base no se fija como requisito: la implementación provisional usa `MT.INF`, `SV_CHBASE` (`$78`) y `SD_SCRB` (`$32`) del canal 0, con `0x20000` solo como respaldo. Debe verificarse en Q-emuLator, QPC2 y QL físico; para SMSQ/E será necesario contrastar `SD.EXTOP`.
+- En modo 4, cada palabra contiene ocho píxeles: el byte alto lleva verde y el bajo rojo. No equivale a empaquetar píxeles consecutivos de dos bits. Los patrones de la fase 1 comprueban esta disposición antes de implementar sprites.
 - Seleccionar el modo de pantalla explícitamente al iniciar; no depender de que el usuario pulse F1.
+- Al terminar, `plat_shutdown()` escribe `mdv1_imql.raw` con `io_open`/`fs_save`/`io_close`; el archivo contiene los 32 768 bytes del framebuffer, sin cabecera PGM.
 
 **Decisión actual:** no reservar de entrada un segundo framebuffer permanente de 32 KB en el QL. Preferir acceso a pantalla y redibujado de regiones modificadas; evaluar pequeños búferes de restauración de fondo. La capa común conservará la representación de vídeo del QL.
 
@@ -60,7 +61,7 @@ La interfaz actual consulta **estado de teclas** mediante `plat_keys()`, no even
 
 ## 6. Temporización
 
-La referencia inicial es **50 Hz / 20 ms por paso lógico**, pero no se presupone que el QL original pueda actualizar toda la pantalla a esa velocidad. Separar lógica de presentación si las medidas lo aconsejan. Investigar los contadores y servicios de temporización de QDOS; no utilizar bucles vacíos calibrados para un PC.
+La referencia inicial es **50 Hz / 20 ms por paso lógico**, pero no se presupone que el QL original pueda actualizar toda la pantalla a esa velocidad. Separar lógica de presentación si las medidas lo aconsejan. Investigar los contadores y servicios de temporización de QDOS; no utilizar bucles vacíos calibrados para un PC. `SV_RAND` (`$2E`) es un número aleatorio y **no** es el contador de 50 Hz; la antigua dirección `$2802E` se ha retirado. La fase 1 es independiente de esta temporización y el parpadeo se tratarán como trabajo 1b.
 
 ## 7. Sonido
 
@@ -83,11 +84,13 @@ El borrador anterior documentaba pruebas con QEMU m68k y escritura en `0x20000`;
 ## 10. Pendientes prioritarios
 
 1. Compilar el código común existente con C68.
-2. Verificar framebuffer y selección del modo gráfico.
-3. Implementar y probar teclado, temporización y pitido reales.
+2. Verificar la base del framebuffer, el modo gráfico y la igualdad de los volcados raw de la fase 1.
+3. Implementar y probar teclado, temporización real y pitido; no usar `SV_RAND` como reloj.
 4. Medir memoria y rendimiento en el QL de 128 KB.
 5. Determinar soporte de almacenamiento y carga de habitaciones.
 
 **Compilación actual:** `xtc68\compilar.bat [destino]` compila `game/` + `platform_ql/` con `qcc -O -Igame` y genera `build\ql\imql_bin` con `xtc68\Convert-QDOS.ps1`. Pendiente de validar el multifichero y `-I` con xtc68.
 
-**Fase 0 (prueba del sistema):** `make hola` (PC y QL) y `make ql` (PC debug + `build\ql\imql_bin`). Directorio opcional de copia: `make ql QL_DIR=C:/emu/mdv1` (barras normales). Ruta del compilador: variable `XTC68` (por defecto `C:\xtc68`). Con `compilar.bat` a mano: `xtc68\compilar.bat [hola] [destino]`; una ruta relativa de destino cuenta desde la raíz del repositorio.
+**Fase 1 (patrones y volcados):** en PC se ejecuta el binario con `--demo --dump-raw <archivo.raw>`; en QL se ejecuta el binario de prueba y `plat_shutdown()` genera `mdv1_imql.raw`. Después se compara con `tools/compare_fb.ps1`. La base de canal y el volcado QL siguen pendientes de validación en el emulador o hardware.
+
+**Fase 0 (prueba del sistema):** `make hola` (PC y QL) y `make ql` (PC debug + `build\ql\imql_bin`). La copia archivada está en `fase 0/hola.c` y la copia de trabajo en `hola/hola.c`. Directorio opcional de copia: `make ql QL_DIR=C:/emu/mdv1` (barras normales). Ruta del compilador: variable `XTC68` (por defecto `C:\xtc68`). Con `compilar.bat` a mano: `xtc68\compilar.bat [hola] [destino]`; una ruta relativa de destino cuenta desde la raíz del repositorio.

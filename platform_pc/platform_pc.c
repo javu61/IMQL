@@ -30,6 +30,7 @@ static int    quit_flag;
 static int    scale = 2;
 static int    demo;
 static const char *dump_path;
+static const char *raw_dump_path;
 
 /* negro, rojo, verde, blanco (0xAARRGGBB) */
 static const Uint32 palette[4] = {
@@ -109,10 +110,34 @@ static void dump_pgm(const char *path)
     fclose(f);
 }
 
+static void dump_raw(const char *path)
+{
+    FILE *f;
+    size_t written;
+
+    f = fopen(path, "wb");
+    if (!f) {
+        fprintf(stderr, "no se puede escribir %s\n", path);
+        return;
+    }
+    written = fwrite((const void *)fb_words, 1, FB_SIZE, f);
+    if (written != (size_t)FB_SIZE) {
+        fprintf(stderr, "volcado raw incompleto en %s\n", path);
+    }
+    fclose(f);
+}
+
 void plat_shutdown(void)
 {
+    if (raw_dump_path) {
+        dump_raw(raw_dump_path);
+    }
     if (dump_path) {
         dump_pgm(dump_path);
+    }
+    if (raw_dump_path || dump_path) {
+        fprintf(stderr, "FB checksum: %lu\n",
+                (unsigned long)fb_checksum((const u8 *)fb_words));
     }
     if (tex) SDL_DestroyTexture(tex);
     if (ren) SDL_DestroyRenderer(ren);
@@ -202,6 +227,8 @@ int main(int argc, char **argv)
             demo = 1;
         } else if (!strcmp(argv[i], "--dump") && i + 1 < argc) {
             dump_path = argv[++i];
+        } else if (!strcmp(argv[i], "--dump-raw") && i + 1 < argc) {
+            raw_dump_path = argv[++i];
         } else if (!strcmp(argv[i], "--scale") && i + 1 < argc) {
             scale = atoi(argv[++i]);
             if (scale < 1) scale = 1;
