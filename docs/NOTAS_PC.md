@@ -147,3 +147,61 @@ La ruta se ajustará al Makefile definitivo. Si aparecen `SDL2.dll`, `libgcc_s_s
 **Descartado:** WSL2/Ubuntu y GCC m68k-linux-gnu como requisitos del proyecto.
 
 **Pendiente:** adaptar y validar Makefile; crear objetivos Debug y Release; verificar disponibilidad y enlace de SDL2 estática en UCRT64; comprobar dependencias del EXE y probarlo en Windows limpio; determinar escala y aspecto de ventana; completar mapeo de teclas y sonido; fijar pruebas de regresión compartidas entre PC y QL.
+
+# INSTALACION
+
+## 1. Instalar MSYS2
+
+Descárgalo desde su página oficial. Durante la instalación:
+
+Mantén el directorio predeterminado C:\msys64.
+Completa la instalación.
+Abre MSYS2 UCRT64 desde el menú Inicio.
+
+Es importante utilizar UCRT64, no MSYS2 MSYS ni MINGW64. Este entorno genera ejecutables nativos de Windows
+
+## 2. Actualizar MSYS2
+
+En la terminal UCRT64 ejecuta varias veces hasta que diga nada que actualziar: pacman -Syu
+
+## 3. Instalar GCC, SDL2 y las herramientas
+
+En la terminal de MSYS2 ejecuta:
+
+pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-gdb mingw-w64-ucrt-x86_64-SDL2 make pkgconf
+ 
+Esto instalará:
+GCC para Windows de 64 bits.
+GDB.
+SDL2 y sus archivos de desarrollo.
+GNU Make.
+pkg-config para localizar bibliotecas.
+
+## 4. Comprobar la instalación
+
+Ejecutar:
+
+gcc --version
+make --version
+pkg-config --modversion sdl2
+
+Los tres comandos deben devolver información sin errores. Comprueba también que estás en el entorno correcto:
+
+echo $MSYSTEM
+ 
+Debe mostrar: UCRT64
+
+## 5. Configurar VS Code
+
+Instala la extensión oficial C/C++ de Microsoft.
+
+Después podremos configurar:
+    tasks.json para compilar con GCC.
+    launch.json para depurar con GDB.
+    c_cpp_properties.json para localizar las cabeceras.
+
+Microsoft documenta esta integración de VS Code con GCC y GDB mediante MSYS2. No hace falta modificar todavía el PATH global de Windows. Trabajaremos desde UCRT64 para evitar conflictos con otros compiladores.
+
+## 6. El EXE independiente vendrá luego
+
+Primero conseguiremos que IMQL compile y funcione con SDL2. Después configuraremos la compilación Release con enlace estático, para que el resultado sea un único imql.exe, sin necesidad de distribuir SDL2.dll.
