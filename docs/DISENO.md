@@ -80,3 +80,42 @@ Cada fase debe funcionar en PC y compilar para QL antes de considerarse cerrada.
 **Pendiente:** reglas exactas del original, representación visual, número y disposición de habitaciones, comportamiento de robots, formato final de recursos, sistema de carga y frecuencia efectiva de juego.
 
 **Descartado como requisito:** catálogo de salas nuevo e independiente del juego de referencia; ampliación de RAM obligatoria.
+
+## Plan de la fase 1 («Formato de pantalla y primitivas gráficas equivalentes»)
+
+**Objetivo** Comprobar, con patrones conocidos, que cada píxel que dibuja fb.c sale igual en PC y en QL. Hasta ahora solo se ha comprobado que un cuadrado blanco se ve bien, y eso no distingue qué byte lleva cada plano de color.
+
+1. Pantalla de prueba de patrones (game/test_patterns.c, común a PC y QL)
+Una pantalla estática, dibujada solo con las primitivas actuales:
+
+Los 4 colores en barras verticales. Es lo que resuelve la duda de qué byte es el verde y cuál el rojo.
+Un píxel suelto en las esquinas y en el centro, para comprobar la orientación y que el píxel de la izquierda es el bit 7.
+Líneas horizontales con inicio y fin en cada posición de 0 a 7 dentro de un byte, para comprobar las máscaras de los extremos.
+Líneas verticales y rectángulos de 1 y 2 píxeles de ancho, para comprobar el cambio de byte.
+Un marco en el borde exacto de la pantalla (0,0)-(511,255), para comprobar el stride de 128 bytes y que no hay desplazamientos.
+Un patrón de damas de 1 píxel y otro de 2 píxeles.
+
+2. Equivalencia píxel a píxel
+
+PC: el programa guarda la imagen en PGM, como ya hace --dump, y añado una opción para guardar los 32 768 bytes crudos del framebuffer.
+QL: tengo que volcar la pantalla del emulador. Dos formas: SBYTES de 0x20000 a un fichero desde el propio programa (la que prefiero, porque no depende del emulador), o la captura de Q-emuLator. Necesito saber cuál te resulta más cómoda.
+Comparación: un script en PowerShell (tools o xtc68) compara el volcado crudo del QL con el del PC y marca el primer byte distinto. Sin Python, como pediste.
+
+3. Cierre de lo pendiente que afecta a la fase 0
+
+Obtener la dirección de pantalla del QL con MT.INF en lugar de fijar 0x20000, que sigue siendo una hipótesis. Lo mismo para el contador de 50 Hz, que hoy está fijado en $2802E.
+Corregir el parpadeo que aún se nota al borrar. Hay dos caminos: sincronizar con el retrazado, o dibujar en el orden adecuado respecto al haz. Puedo plantearlo después de verificar el formato, porque cambia según cómo se organicen los planos.
+
+4. Primitivas que faltan según el diseño
+Líneas rectas arbitrarias solo si hacen falta; ahora solo hay horizontales, verticales, rectángulos y marcos. Propongo no añadir nada hasta que la fase 3 (la habitación de prueba) lo pida.
+
+5. Qué entra en la fase 2 y qué no
+Los sprites con máscara y el sprite móvil quedan para la fase 2, como indica la tabla. En la fase 1 solo dejo verificado el formato y las primitivas.
+
+**Orden**:
+
+Pantalla de patrones y volcado crudo en PC.
+Lo mismo en el QL, con el volcado a fichero.
+Script de comparación en PowerShell.
+Dirección de pantalla y contador con MT.INF.
+Documentar el resultado en NOTAS_QL §2.
