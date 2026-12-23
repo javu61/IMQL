@@ -18,7 +18,7 @@
 #define MAX_SOLIDS (ROOM1_STATIC_SOLID_COUNT + ROOM1_ELEVADOR_COUNT)
 #define ELEVADOR_FLOOR_COUNT 6
 #define ELEVADOR_FIXED_SCALE 64
-#define ELEVADOR_SPEED 27
+#define ELEVADOR_TICKS_PER_FLOOR 75u
 
 typedef struct {
     i16 x;
@@ -76,6 +76,9 @@ static RoomRect elevadores[ROOM1_ELEVADOR_COUNT] = {
 static const u8 elevador_initial_floor[ROOM1_ELEVADOR_COUNT] = {0, 0, 2, 3};
 static u8 elevador_floor[ROOM1_ELEVADOR_COUNT];
 static i16 elevador_y_fixed[ROOM1_ELEVADOR_COUNT];
+static i16 elevador_start_y_fixed[ROOM1_ELEVADOR_COUNT];
+static u16 elevador_elapsed_ticks[ROOM1_ELEVADOR_COUNT];
+static u16 elevador_duration_ticks[ROOM1_ELEVADOR_COUNT];
 static u8 elevador_target_floor[ROOM1_ELEVADOR_COUNT];
 static u8 elevador_moving[ROOM1_ELEVADOR_COUNT];
 
@@ -317,29 +320,29 @@ static int elevador_path_blocked(int index, i16 old_y, i16 new_y)
 
 static void advance_elevador(int index)
 {
-    i16 current;
+    i16 start;
     i16 target;
+    i32 current;
+    u16 elapsed;
+    u16 duration;
 
-    current = elevador_y_fixed[index];
+    start = elevador_start_y_fixed[index];
     target = (i16)(elevador_floor_y[elevador_target_floor[index]] *
                    ELEVADOR_FIXED_SCALE);
-    if (current < target) {
-        current = (i16)(current + ELEVADOR_SPEED);
-        if (current > target) {
-            current = target;
-        }
-    } else if (current > target) {
-        current = (i16)(current - ELEVADOR_SPEED);
-        if (current < target) {
-            current = target;
-        }
-    }
-    elevador_y_fixed[index] = current;
-    elevadores[index].y = (i16)(current / ELEVADOR_FIXED_SCALE);
-    if (current == target) {
+    elapsed = (u16)(elevador_elapsed_ticks[index] + 1u);
+    duration = elevador_duration_ticks[index];
+    elevador_elapsed_ticks[index] = elapsed;
+    if (elapsed >= duration) {
+        current = target;
         elevador_moving[index] = 0;
         elevador_floor[index] = elevador_target_floor[index];
+    } else {
+        current = (i32)start +
+                  (((i32)target - (i32)start) * (i32)elapsed) /
+                  (i32)duration;
     }
+    elevador_y_fixed[index] = (i16)current;
+    elevadores[index].y = (i16)(current / ELEVADOR_FIXED_SCALE);
 }
 
 static void update_elevadores(u8 *fb, u16 pressed)
@@ -347,6 +350,7 @@ static void update_elevadores(u8 *fb, u16 pressed)
     int i;
     int rider;
     int target_floor;
+    int floor_count;
     int moved;
     i16 old_y;
     i16 dy;
@@ -370,6 +374,14 @@ static void update_elevadores(u8 *fb, u16 pressed)
             elevador_floor_y[target_floor] != elevadores[rider].y &&
             !elevador_path_blocked(rider, elevadores[rider].y,
                                    elevador_floor_y[target_floor])) {
+            floor_count = target_floor - (int)elevador_floor[rider];
+            if (floor_count < 0) {
+                floor_count = -floor_count;
+            }
+            elevador_start_y_fixed[rider] = elevador_y_fixed[rider];
+            elevador_elapsed_ticks[rider] = 0;
+            elevador_duration_ticks[rider] =
+                (u16)(floor_count * ELEVADOR_TICKS_PER_FLOOR);
             elevador_target_floor[rider] = (u8)target_floor;
             elevador_moving[rider] = 1;
         }
@@ -426,6 +438,9 @@ void game_init(u8 *fb)
         elevador_floor[i] = elevador_initial_floor[i];
         elevadores[i].y = elevador_floor_y[elevador_initial_floor[i]];
         elevador_y_fixed[i] = (i16)(elevadores[i].y * ELEVADOR_FIXED_SCALE);
+        elevador_start_y_fixed[i] = elevador_y_fixed[i];
+        elevador_elapsed_ticks[i] = 0;
+        elevador_duration_ticks[i] = 0;
         elevador_target_floor[i] = elevador_initial_floor[i];
         elevador_moving[i] = 0;
     }
@@ -433,7 +448,7 @@ void game_init(u8 *fb)
     set_room(0, 136, 56, fb);
 }
 
-void game_frame(u8 *fb, u16 keys)
+void game_tick(u8 *fb, u16 keys)
 {
     i16 nx;
     i16 ny;
@@ -535,18 +550,18 @@ void game_frame(u8 *fb, u16 keys)
     move_sprite(fb, nx, ny);
 }
 
-u16 game_demo_keys(u16 frame)
+u16 game_demo_keys(u16 tick)
 {
-    if (frame < 10) {
+    if (tick < 10) {
         return KEY_LEFT;
     }
-    if (frame == 10) {
+    if (tick == 10) {
         return KEY_DOWN;
     }
-    if (frame >= 170 && frame < 200) {
+    if (tick >= 170 && tick < 200) {
         return KEY_RIGHT;
     }
-    if (frame < DEMO_FRAMES) {
+    if (tick < DEMO_FRAMES) {
         return 0;
     }
     return KEY_QUIT;
@@ -567,9 +582,9 @@ void game_run(void)
         if (keys & KEY_QUIT) {
             break;
         }
-        game_frame(fb, keys);
+        game_tick(fb, keys);
         plat_present();
-        plat_wait_frame();
+        plat_wait_cycle();
     }
     plat_shutdown();
 }

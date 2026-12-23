@@ -3,6 +3,9 @@
 
 #include "types.h"
 
+#define GAME_TICK_MS 20u
+#define GAME_CYCLE_MS GAME_TICK_MS
+
 /*
  * Capa de plataforma. El juego (carpeta game/) solo usa estas funciones.
  *   platform_pc/  -> SDL2 (Windows, Linux, WSL)
@@ -29,8 +32,8 @@ void plat_present(void);
 /* Teclas pulsadas ahora mismo (estado, no eventos). */
 u16  plat_keys(void);
 
-/* Espera al siguiente fotograma (50 Hz). */
-void plat_wait_frame(void);
+/* Espera final para completar el ciclo de GAME_CYCLE_MS. */
+void plat_wait_cycle(void);
 
 /* Pitido: pitch 0..255 (como BEEP del QL), duracion en fotogramas. */
 void plat_beep(u16 pitch, u16 frames);

@@ -8,7 +8,7 @@
 #define SV_CHTOP 0x7C
 #define SD_SCRB 0x32
 #define DEFAULT_SCREEN_BASE ((u8 *)0x20000L)
-#define WAIT_LOOPS 2500
+#define QL_POLL_MASK 0xFFFFFFFFu
 #define QL_ROW_CURSORS 1
 #define QL_ROW_MODIFIERS 7
 #define QL_DOWN 0x80
@@ -21,6 +21,19 @@
 
 static u8 *screen_base = DEFAULT_SCREEN_BASE;
 static char key_params[8] = {9, 1, 0, 0, 0, 0, 0, 2};
+static volatile u32 ql_poll_count;
+static u32 ql_next_poll;
+static QL_LINK_t ql_poll_link;
+
+static void ql_poll(void)
+{
+    ql_poll_count = (ql_poll_count + 1u) & QL_POLL_MASK;
+}
+
+static int ql_poll_before(u32 now, u32 target)
+{
+    return ((now - target) & QL_POLL_MASK) >= 0x80000000u;
+}
 
 static void detect_screen_base(void)
 {
@@ -64,6 +77,11 @@ void plat_init(void)
 
     mt_dmode(&mode, &type);
     detect_screen_base();
+    ql_poll_count = 0;
+    ql_poll_link.l_next = 0;
+    ql_poll_link.l_rtn = ql_poll;
+    mt_lpoll(&ql_poll_link);
+    ql_next_poll = (ql_poll_count + 1u) & QL_POLL_MASK;
 }
 
 void plat_shutdown(void)
@@ -71,6 +89,7 @@ void plat_shutdown(void)
     chanid_t channel;
     int written;
 
+    mt_rpoll(&ql_poll_link);
     channel = io_open("mdv1_imql.raw", NEW_OVER);
     if (channel < 0) {
         printf("No se pudo abrir mdv1_imql.raw\n");
@@ -128,12 +147,11 @@ u16 plat_keys(void)
     return keys;
 }
 
-void plat_wait_frame(void)
+void plat_wait_cycle(void)
 {
-    volatile u32 i;
-
-    for (i = 0; i < WAIT_LOOPS; i++) {
+    while (ql_poll_before(ql_poll_count, ql_next_poll)) {
     }
+    ql_next_poll = (ql_poll_count + 1u) & QL_POLL_MASK;
 }
 
 void plat_beep(u16 pitch, u16 frames)

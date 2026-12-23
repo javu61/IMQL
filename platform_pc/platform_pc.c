@@ -24,7 +24,7 @@ static SDL_Renderer *ren;
 static SDL_Texture  *tex;
 
 static Uint64 next_tick;
-static long   frame_count;
+static long   tick_count;
 static long   max_frames = -1;
 static int    quit_flag;
 static int    scale = 2;
@@ -83,6 +83,7 @@ void plat_init(void)
     }
     memset(fb_words, 0, sizeof(fb_words));
     next_tick = SDL_GetPerformanceCounter();
+    tick_count = 0;
 }
 
 static void dump_pgm(const char *path)
@@ -175,32 +176,36 @@ u16 plat_keys(void)
     if (ks[SDL_SCANCODE_ESCAPE] || quit_flag) k |= KEY_QUIT;
 
     if (demo) {
-        k = game_demo_keys((u16)frame_count);
+        k = game_demo_keys((u16)tick_count);
     }
-    if (max_frames >= 0 && frame_count >= max_frames) {
+    if (max_frames >= 0 && tick_count >= max_frames) {
         k |= KEY_QUIT;
     }
     return k;
 }
 
-void plat_wait_frame(void)
+void plat_wait_cycle(void)
 {
     Uint64 freq = SDL_GetPerformanceFrequency();
-    Uint64 step = freq / 50;
+    Uint64 step = freq * GAME_CYCLE_MS / 1000u;
     Uint64 now;
 
-    frame_count++;
+    if (step == 0) {
+        step = 1;
+    }
+    tick_count++;
     next_tick += step;
-    for (;;) {
-        now = SDL_GetPerformanceCounter();
-        if (now >= next_tick) {
-            break;
-        }
+    now = SDL_GetPerformanceCounter();
+    if (now > next_tick) {
+        next_tick = now;
+    }
+    while (now < next_tick) {
         if (next_tick - now > freq / 500) {
             SDL_Delay(1);
         }
+        now = SDL_GetPerformanceCounter();
     }
-    if (now > next_tick + 5 * step) {       /* tras una pausa larga, resincroniza */
+    if (now > next_tick + step) {
         next_tick = now;
     }
 }

@@ -66,7 +66,11 @@ La capa QL consulta **estado de teclas** mediante `plat_keys()`, sin depender de
 
 ## 6. Temporización
 
-La referencia inicial es **50 Hz / 20 ms por paso lógico**, pero no se presupone que el QL original pueda actualizar toda la pantalla a esa velocidad. Separar lógica de presentación si las medidas lo aconsejan. Investigar los contadores y servicios de temporización de QDOS; no utilizar bucles vacíos calibrados para un PC. `SV_RAND` (`$2E`) es un número aleatorio y **no** es el contador de 50 Hz; la antigua dirección `$2802E` se ha retirado. La fase 1 es independiente de esta temporización y el parpadeo se tratarán como trabajo 1b.
+El bucle común ejecuta un **tick** lógico de **20 ms** y completa cada **ciclo** con `plat_wait_cycle()` al final. La física no lee el reloj de la plataforma. En QL, `plat_init()` registra una rutina con `MT.LPOLL`, el polling de 50/60 Hz documentado por QDOS; la rutina solo incrementa un contador volátil de 32 bits y `plat_wait_cycle()` se sincroniza con ese contador. Al cerrar se retira con `MT.RPOLL`.
+
+El objetivo es el QL PAL de **50 Hz**, equivalente a un ciclo de 20 ms. El polling QDOS también puede ser de 60 Hz según el sistema/video; en ese caso hará falta ajustar la sincronización y validarlo. No se utiliza `MT.RCLCK` para la física porque devuelve segundos y no proporciona resolución de milisegundos. `SV_RAND` (`$2E`) es un número aleatorio y **no** es el contador de 50 Hz; la antigua dirección `$2802E` se ha retirado.
+
+La llamada desde C a la rutina de polling, su frecuencia real y la espera final deben validarse en Q-emuLator y QL físico. La compilación con stub no demuestra ese comportamiento. El parpadeo se tratará como trabajo independiente.
 
 ## 7. Sonido
 
@@ -90,7 +94,7 @@ El borrador anterior documentaba pruebas con QEMU m68k y escritura en `0x20000`;
 
 1. Compilar el código común existente con C68.
 2. Verificar la base del framebuffer, el modo gráfico y la igualdad de los volcados raw de la fase 1.
-3. Validar en Q-emuLator y QL físico el teclado, la temporización real y el pitido; no usar `SV_RAND` como reloj.
+3. Validar en Q-emuLator y QL físico el teclado, el polling `MT.LPOLL`, la duración real del ciclo y el pitido; no usar `SV_RAND` como reloj.
 4. Medir memoria y rendimiento en el QL de 128 KB.
 5. Determinar soporte de almacenamiento y carga de habitaciones.
 

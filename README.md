@@ -31,7 +31,7 @@ El código común contendrá lógica, habitaciones, colisiones y dibujo. Las fun
 
 ## Estado
 
-**Fase 6 en curso.** La primera habitación de pruebas usa paredes, suelos y elevadores basados en la referencia gráfica, con presentación QL modo 8 y desplazamiento continuo a velocidad constante hasta el siguiente piso contiguo por pulsación. `Fase 1/` y `fase 0/` conservan las copias archivadas de las fases anteriores.
+**Fase 6 en curso.** La primera habitación de pruebas usa paredes, suelos y elevadores basados en la referencia gráfica, con presentación QL modo 8 y desplazamiento continuo por ticks hasta el siguiente piso contiguo por pulsación. El bucle ejecuta un tick por ciclo y completa 20 ms con la espera final de cada plataforma. `Fase 1/` y `fase 0/` conservan las copias archivadas de las fases anteriores.
 
 El trabajo actual se documenta en `docs/Fase06.md`; `hola/` mantiene la copia usada por los makes existentes.
 
