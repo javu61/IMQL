@@ -26,6 +26,7 @@
 #define COL_WHITE 3
 
 void fb_clear(u8 *fb);
+u32 fb_checksum(const u8 *fb);
 void fb_pset(u8 *fb, i16 x, i16 y, u8 col);
 void fb_hline(u8 *fb, i16 x, i16 y, i16 w, u8 col);
 void fb_vline(u8 *fb, i16 x, i16 y, i16 h, u8 col);

@@ -48,6 +48,7 @@ La plataforma PC debe:
 - Crear una superficie lógica de **512 × 256** píxeles.
 - Mostrarla con escalado entero configurable (por ejemplo, 2× o 3×), sin modificar coordenadas lógicas.
 - Mantener una representación de **32.768 bytes** compatible con el formato de vídeo del QL.
+- Guardar esa representación con `--dump-raw <archivo>` para compararla byte a byte con QL; `--dump` sigue generando el PGM.
 - Convertir esa representación a la textura o superficie SDL2 solo para presentarla.
 - Evitar filtros que oculten errores de píxeles y máscaras durante las pruebas.
 
@@ -80,6 +81,7 @@ No se da por validado todavía el Makefile antiguo en esta nueva configuración.
 - Compilar con símbolos `-g` y depurar con **GDB** desde UCRT64 o VS Code configurado para ese entorno.
 - Mantener un modo de prueba sin interacción y con **semilla fija** cuando exista aleatoriedad.
 - Conservar, si resulta útil, la prueba heredada que genera un archivo **PGM** para comparar imágenes.
+- Para la fase 1: `build/debug/imql --demo --dump build/debug/patterns.pgm --dump-raw build/debug/pc.raw`; el checksum se muestra por la salida de error.
 - Añadir pruebas de patrones de píxeles, sprites con máscara, borrado, colisiones y transiciones.
 - Medir tiempos de ejecución, pero no extrapolar directamente el rendimiento del PC al 68008.
 

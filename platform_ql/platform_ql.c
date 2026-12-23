@@ -1,88 +1,81 @@
-/*
- * Plataforma Sinclair QL (68008).
- *
- * ESTADO: PROVISIONAL (hito 0). Solo dibuja en la pantalla y sigue el guion
- * de teclas game_demo_keys(). Pendiente de implementar (ver docs/NOTAS_QL.md):
- *   - lectura real de teclas (via IPC, por verificar)
- *   - sincronizacion real a 50 Hz
- *   - pitidos (por verificar)
- *
- * Pendiente: seleccionar el modo 4 (512x256) explicitamente, sin depender de F1.
- */
 #include <qdos.h>
+#include <stdio.h>
 #include "game.h"
 #include "platform.h"
 #include "fb.h"
 
-/*
- * HIPOTESIS A VERIFICAR EN EL QL FISICO: la pantalla (modo 4, 32 KB) empieza
- * en 0x20000. Es el valor habitual, pero no esta comprobado; verificarlo
- * (p. ej. con SCR_BASE/consulta del sistema) antes de fiarse de el.
- */
-#define SCREEN_BASE ((u8 *)0x20000L)
-
-/*
- * HIPOTESIS A VERIFICAR (QL real y emulador): contador de fotogramas a 50 Hz.
- * No esta documentado; se ha observado como una palabra de 16 bits en
- * SV_RAND (offset $2E de las variables del sistema, que en QL con ROM JS
- * estan en $28000), es decir en $2802E. En otras ROM/SMSQ puede no existir.
- * Por seguridad se detecta al arrancar; si no avanza, se usa la espera por
- * bucle (sin calibrar, solo como ultimo recurso).
- */
-#define FRAME_CTR ((volatile u16 *)0x2802EL)
-
-/* Iteraciones del bucle de respaldo y tope de seguridad del bucle principal. */
+#define SV_CHBASE 0x78
+#define SV_CHTOP 0x7C
+#define SD_SCRB 0x32
+#define DEFAULT_SCREEN_BASE ((u8 *)0x20000L)
 #define WAIT_LOOPS 2500
-#define DETECT_LOOPS 30000
 
-static u16 use_ctr;
-static u16 last_ctr;
-
+static u8 *screen_base = DEFAULT_SCREEN_BASE;
 static u16 frame;
 
-static void detect_ctr(void)
+static void detect_screen_base(void)
 {
-    volatile u32 i;
-    u16 c0 = *FRAME_CTR;
+    char *sysvars;
+    long version;
+    char *table_base;
+    char *table_top;
+    char *channel;
 
-    use_ctr = 0;
-    for (i = 0; i < DETECT_LOOPS; i++) {
-        if (*FRAME_CTR != c0) {
-            use_ctr = 1;
-            break;
-        }
+    sysvars = NULL;
+    version = 0;
+    mt_inf(&sysvars, &version);
+    if (sysvars == NULL) {
+        return;
     }
-    last_ctr = *FRAME_CTR;
+    table_base = *(char **)(sysvars + SV_CHBASE);
+    table_top = *(char **)(sysvars + SV_CHTOP);
+    if (table_base == NULL || table_top == NULL || table_top <= table_base) {
+        return;
+    }
+    channel = *(char **)table_base;
+    if (channel == NULL) {
+        return;
+    }
+    screen_base = *(u8 **)(channel + SD_SCRB);
+    if (screen_base == NULL) {
+        screen_base = DEFAULT_SCREEN_BASE;
+    }
 }
 
 void plat_init(void)
 {
-    short mode = 4;     /* 4 = 512x256, 4 colores */
-    short type = -1;    /* -1 = no cambiar el tipo de monitor */
+    short mode = 4;
+    short type = -1;
 
-    /*
-     * Seleccion explicita del modo 4 (NOTAS_QL: no depender de F1). Sin
-     * esto, el QL/emulador arranca en modo 8 (256x256, 8 colores) y el
-     * mismo contenido de memoria se interpreta distinto (colores y parpadeo).
-     * mt_dmode: trap #1 con D0 = $10.
-     */
     mt_dmode(&mode, &type);
+    detect_screen_base();
     frame = 0;
-    detect_ctr();
 }
 
 void plat_shutdown(void)
 {
+    chanid_t channel;
+    int written;
+
+    channel = io_open("mdv1_imql.raw", NEW_OVER);
+    if (channel < 0) {
+        printf("No se pudo abrir mdv1_imql.raw\n");
+        return;
+    }
+    written = fs_save(channel, screen_base, FB_SIZE);
+    io_close(channel);
+    if (written != FB_SIZE) {
+        printf("Error al volcar mdv1_imql.raw: %d\n", written);
+    }
 }
 
 u8 *plat_fb(void)
 {
-    return SCREEN_BASE;
+    return screen_base;
 }
 
 void plat_present(void)
 {
-    /* Se dibuja directamente en la RAM de video. */
 }
 
 u16 plat_keys(void)
@@ -95,16 +88,7 @@ void plat_wait_frame(void)
     volatile u32 i;
 
     frame++;
-    if (use_ctr) {
-        /* Un fotograma como minimo (50 Hz); si se va con retraso no espera. */
-        for (i = 0; i < DETECT_LOOPS && *FRAME_CTR == last_ctr; i++) {
-            /* espera */
-        }
-        last_ctr = *FRAME_CTR;
-        return;
-    }
     for (i = 0; i < WAIT_LOOPS; i++) {
-        /* espera */
     }
 }
 
