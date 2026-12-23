@@ -76,7 +76,7 @@ Mantener pruebas reproducibles de píxeles, máscaras, sprite móvil, colisiones
 
 ## 9. Arquitectura antigua y migración
 
-El prototipo previo empleaba `m68k-linux-gnu-gcc`, `crt0.S`, `ql.ld`, `rt.c`, `mkql.py`, relocalización propia y carga mediante `RESPR + LBYTES + CALL`. Son **decisiones heredadas, no requisitos actuales**. Revisar sus dependencias antes de retirarlas; el nuevo destino usa el arranque y enlace de C68 y ejecución mediante `EXEC_W`.
+El prototipo previo empleaba `m68k-linux-gnu-gcc`, `crt0.S`, `ql.ld`, `rt.c`, `mkql.py`, relocalización propia y carga mediante `RESPR + LBYTES + CALL`. Son **decisiones heredadas, no requisitos actuales**; ya se han retirado del árbol (siguen en el historial de git); el nuevo destino usa el arranque y enlace de C68 y ejecución mediante `EXEC_W`.
 
 El borrador anterior documentaba pruebas con QEMU m68k y escritura en `0x20000`; esas pruebas pertenecen a la cadena antigua. No demuestran todavía que IMQL funcione con xtc68 en un QL físico.
 
@@ -87,3 +87,5 @@ El borrador anterior documentaba pruebas con QEMU m68k y escritura en `0x20000`;
 3. Implementar y probar teclado, temporización y pitido reales.
 4. Medir memoria y rendimiento en el QL de 128 KB.
 5. Determinar soporte de almacenamiento y carga de habitaciones.
+
+**Compilación actual:** `xtc68\compilar.bat [destino]` compila `game/` + `platform_ql/` con `qcc -O -Igame` y genera `build\ql\imql_bin` con `xtc68\Convert-QDOS.ps1`. Pendiente de validar el multifichero y `-I` con xtc68.
