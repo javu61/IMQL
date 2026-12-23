@@ -148,7 +148,7 @@ La ruta se ajustará al Makefile definitivo. Si aparecen `SDL2.dll`, `libgcc_s_s
 
 **Pendiente:** adaptar y validar Makefile; crear objetivos Debug y Release; verificar disponibilidad y enlace de SDL2 estática en UCRT64; comprobar dependencias del EXE y probarlo en Windows limpio; determinar escala y aspecto de ventana; completar mapeo de teclas y sonido; fijar pruebas de regresión compartidas entre PC y QL.
 
-# INSTALACION
+# INSTALACION (Ejecutado 23/12/2026)
 
 ## 1. Instalar MSYS2
 
