@@ -20,7 +20,7 @@ El código común contendrá lógica, habitaciones, colisiones y dibujo. Las fun
 - `game/`: código C común.
 - `platform_pc/`: implementación SDL2.
 - `platform_ql/`: implementación QL.
-- `tools/`: herramientas auxiliares.
+- `xtc68/`: scripts de compilación para QL (`compilar.bat`, `Convert-QDOS.ps1`).
 - `docs/DISENO.md`: reglas, mecánicas y adaptación del juego.
 - `docs/NOTAS_QL.md`: restricciones, implementación y pruebas en QL.
 - `docs/NOTAS_PC.md`: instalación, compilación y depuración en PC.

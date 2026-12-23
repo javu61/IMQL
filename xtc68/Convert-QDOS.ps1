@@ -7,15 +7,21 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$inputPath = Join-Path $PSScriptRoot $InputFile
-$outputPath = Join-Path $PSScriptRoot $OutputFile
+
+# Las rutas relativas se resuelven respecto al directorio actual (no al del script).
+if (-not $OutputFile) {
+    $OutputFile = "${InputFile}_bin"
+}
+# (compatible con Windows PowerShell 5.1: sin sobrecargas nuevas de .NET)
+if ([System.IO.Path]::IsPathRooted($InputFile)) { $inputPath = $InputFile }
+else { $inputPath = Join-Path $PWD.Path $InputFile }
+if ([System.IO.Path]::IsPathRooted($OutputFile)) { $outputPath = $OutputFile }
+else { $outputPath = Join-Path $PWD.Path $OutputFile }
+$inputPath  = [System.IO.Path]::GetFullPath($inputPath)
+$outputPath = [System.IO.Path]::GetFullPath($outputPath)
 
 if (-not (Test-Path -LiteralPath $inputPath -PathType Leaf)) {
     throw "No existe el archivo: $inputPath"
-}
-
-if (-not $OutputFile) {
-    $OutputFile = "${InputFile}_bin"
 }
 
 if ($inputPath -eq $outputPath) {

@@ -3,11 +3,11 @@
  *
  * ESTADO: PROVISIONAL (hito 0). Solo dibuja en la pantalla y sigue el guion
  * de teclas game_demo_keys(). Pendiente de implementar (ver docs/NOTAS_QL.md):
- *   - lectura real de teclas (KEYROW por el IPC)
+ *   - lectura real de teclas (via IPC, por verificar)
  *   - sincronizacion real a 50 Hz
- *   - pitidos por el IPC
+ *   - pitidos (por verificar)
  *
- * Se arranca en modo 4 (512x256): en el arranque del QL pulsa F1 (monitor).
+ * Pendiente: seleccionar el modo 4 (512x256) explicitamente, sin depender de F1.
  */
 #include "game.h"
 #include "platform.h"

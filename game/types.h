@@ -2,18 +2,25 @@
 #define IMQL_TYPES_H
 
 /*
- * Tipos de ancho fijo propios. No se usa <stdint.h> para que el codigo
- * compile igual con gcc (PC y m68k) y, si hiciera falta, con C68.
+ * Tipos de ancho fijo propios (sin <stdint.h>), validos para:
+ *   - gcc/g++ en Windows (MinGW): short = 16, long = 32
+ *   - C68 / xtc68 para el QL:     short = 16, long = 32, int puede ser 16
+ *   - gcc en Linux de 64 bits (solo pruebas): long = 64, por eso se usa int
  *
- * Con gcc: short = 16 bits, int = 32 bits en PC (x86/x64) y en m68k.
- * Con C68 el int puede ser de 16 bits: en ese caso habria que cambiar
- * u32/i32 a "unsigned long"/"long".
+ * Regla: en el codigo del juego NO se usa 'int' para nada que dependa del
+ * tamano. Usar siempre i16/u16/i32/u32.
  */
 typedef unsigned char  u8;
 typedef signed char    i8;
 typedef unsigned short u16;
 typedef short          i16;
+
+#if defined(__LP64__)
 typedef unsigned int   u32;
 typedef int            i32;
+#else
+typedef unsigned long  u32;
+typedef long           i32;
+#endif
 
 #endif

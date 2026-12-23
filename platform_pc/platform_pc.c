@@ -77,6 +77,7 @@ void plat_init(void)
     }
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");   /* vecino mas cercano */
     SDL_RenderSetLogicalSize(ren, FB_W, FB_H);
+    SDL_RenderSetIntegerScale(ren, SDL_TRUE);          /* pixeles cuadrados */
     tex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888,
                             SDL_TEXTUREACCESS_STREAMING, FB_W, FB_H);
     if (!tex) {

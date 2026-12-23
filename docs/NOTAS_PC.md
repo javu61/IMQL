@@ -65,7 +65,7 @@ La plataforma PC **no debe introducir reglas de juego propias**; solo adapta har
 
 ## 5. Compilación y ejecución
 
-El Makefile heredado ya contempla `make pc`, `make run-pc` y `make test`. Se revisará para funcionar de forma nativa en UCRT64, manteniendo el código común con C89 y la capa SDL2 separada.
+El Makefile ofrece `make debug`, `make release`, `make check-release`, `make run`, `make test` y `make clean`, con el código común en C89 y la capa SDL2 separada. **Validado solo en Linux (debug y test); pendiente de validar en MSYS2 UCRT64 real**, sobre todo el enlace estático de `make release`.
 
 Para enlazar SDL2, preferir los parámetros obtenidos del entorno instalado, por ejemplo:
 
@@ -104,7 +104,7 @@ No es necesario incorporar CMake ni Ninja inicialmente. Mantendremos el **Makefi
 
 ## 9. Compilaciones Debug y Release
 
-Se propone adaptar el Makefile para admitir dos objetivos diferenciados (nombres todavía **pendientes de implementar**):
+Se propone adaptar el Makefile para admitir dos objetivos diferenciados (implementados en el Makefile como `make debug` y `make release`; el release estático está **pendiente de validar** en UCRT64 con `make check-release`):
 
 - **`make debug`**: símbolos `-g`, advertencias estrictas, SDL2 dinámica si simplifica el ciclo de depuración, ejecución desde el entorno MSYS2.
 - **`make release`**: optimización y **enlace estático de SDL2 y de las bibliotecas auxiliares que sean necesarias**, produciendo `imql.exe` sin DLL de terceros.

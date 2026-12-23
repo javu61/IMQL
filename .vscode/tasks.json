@@ -1,17 +1,27 @@
 {
     "version": "2.0.0",
+    "options": {
+        "env": {
+            "MSYSTEM": "UCRT64",
+            "CHERE_INVOKING": "1"
+        },
+        "shell": {
+            "executable": "C:\\msys64\\usr\\bin\\bash.exe",
+            "args": ["-l", "-c"]
+        }
+    },
     "tasks": [
         {
-            "label": "PC: compilar",
+            "label": "PC: debug",
             "type": "shell",
-            "command": "make pc",
+            "command": "make debug",
             "group": { "kind": "build", "isDefault": true },
             "problemMatcher": "$gcc"
         },
         {
-            "label": "PC: compilar y ejecutar",
+            "label": "PC: debug y ejecutar",
             "type": "shell",
-            "command": "make run-pc",
+            "command": "make run",
             "problemMatcher": "$gcc"
         },
         {
@@ -21,19 +31,27 @@
             "problemMatcher": "$gcc"
         },
         {
-            "label": "QL: compilar",
+            "label": "PC: release (estatico)",
             "type": "shell",
-            "command": "make ql",
+            "command": "make release",
             "group": "build",
             "problemMatcher": "$gcc"
         },
         {
-            "label": "QL: compilar y copiar al emulador",
+            "label": "PC: comprobar dependencias del release",
             "type": "shell",
-            "command": "make deploy QL_DIR=\"${env:IMQL_QL_DIR}\"",
+            "command": "make check-release",
+            "problemMatcher": "$gcc"
+        },
+        {
+            "label": "QL: compilar (xtc68)",
+            "type": "shell",
+            "options": {
+                "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] }
+            },
+            "command": "xtc68\\compilar.bat",
             "group": "build",
-            "problemMatcher": "$gcc",
-            "detail": "Define la variable de entorno IMQL_QL_DIR con la carpeta que el emulador ve como unidad."
+            "problemMatcher": []
         },
         {
             "label": "Limpiar",

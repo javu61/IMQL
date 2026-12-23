@@ -1,105 +1,115 @@
-# IMQL - Makefile para PC (SDL2) y Sinclair QL (cross-compilacion m68k)
+# IMQL - Makefile de la version PC (MSYS2 UCRT64 + GCC + SDL2)
 #
-#   make pc        -> build/pc/imql           (SDL2)
-#   make ql        -> build/ql/imql_bin       (binario para el QL)
-#   make run-pc    -> compila y ejecuta el PC
-#   make test      -> prueba automatica sin ventana (PC)
-#   make deploy    -> copia imql_bin y boot a $(QL_DIR) (carpeta del emulador)
+# Ejecutar desde la consola "MSYS2 UCRT64" (ver docs/NOTAS_PC.md).
+#
+#   make debug          build/debug/imql(.exe)    simbolos, SDL2 dinamica
+#   make release        build/release/imql(.exe)  optimizado, enlace estatico
+#   make check-release  lista las DLL del release y falla si hay ajenas a Windows
+#   make run            compila el debug y lo ejecuta
+#   make test           prueba sin ventana: guion de teclas + imagen PGM
 #   make clean
 #
-# Variables utiles:
-#   CROSS=m68k-linux-gnu-    prefijo del cross-compilador
-#   QL_DIR=/ruta/mdv1        carpeta que ve el emulador como unidad
-#   PYTHON=python3
+# La version QL NO se compila con este Makefile: usa xtc68 (xtc68/compilar.bat,
+# ver docs/NOTAS_QL.md).
 
-CC      ?= gcc
-CROSS   ?= m68k-linux-gnu-
-PYTHON  ?= python3
-QL_DIR  ?=
+CC         ?= gcc
+PKG_CONFIG ?= pkg-config
 
-BUILD   := build
+BUILD := build
 
 ifeq ($(OS),Windows_NT)
 EXE := .exe
 endif
 
-# ---------------------------------------------------------------- PC
-PC_BIN    := $(BUILD)/pc/imql$(EXE)
-PC_CFLAGS := -O2 -g -Wall -Wextra -Igame $(shell sdl2-config --cflags)
-PC_LIBS   := $(shell sdl2-config --libs)
+GAME_SRC := game/fb.c game/game.c
+PC_SRC   := platform_pc/platform_pc.c
+HEADERS  := $(wildcard game/*.h)
 
-GAME_SRC  := game/fb.c game/game.c
-PC_OBJS   := $(patsubst %.c,$(BUILD)/pc/%.o,$(GAME_SRC)) $(BUILD)/pc/platform_pc/platform_pc.o
+# Codigo comun: C89 estricto, porque tambien tiene que compilar con C68.
+GAME_WARN := -std=c89 -pedantic -Wall -Wextra \
+             -Werror=implicit-function-declaration -Igame
+# Capa SDL2: puede usar extensiones; no debe contaminar game/.
+PC_WARN   := -std=gnu99 -Wall -Wextra -Igame
 
-$(BUILD)/pc/game/%.o: game/%.c $(wildcard game/*.h)
+DEBUG_OPT   := -g -O0 -DDEBUG
+RELEASE_OPT := -O2 -DNDEBUG
+
+# --- SDL2 dinamica (debug) ---------------------------------------------------
+SDL_CFLAGS      := $(shell $(PKG_CONFIG) --cflags sdl2)
+SDL_LIBS        := $(shell $(PKG_CONFIG) --libs sdl2)
+# En debug se prefiere consola (se ven mensajes de error): se quita -mwindows.
+DEBUG_LIBS      := $(filter-out -mwindows,$(SDL_LIBS))
+ifeq ($(OS),Windows_NT)
+DEBUG_LIBS      += -mconsole
+endif
+
+# --- SDL2 estatica (release) -------------------------------------------------
+# -static hace que el enlazador use libSDL2.a (no la biblioteca de importacion
+# libSDL2.dll.a). Las dependencias salen de pkg-config --static.
+# PENDIENTE de verificar en UCRT64 real (docs/NOTAS_PC.md, seccion 9).
+SDL_STATIC_LIBS := $(shell $(PKG_CONFIG) --static --libs sdl2)
+RELEASE_LIBS    := -static $(SDL_STATIC_LIBS)
+
+# DLL que se consideran parte de Windows (no cuentan como dependencia ajena).
+SYS_DLLS := ^(kernel32|user32|gdi32|winmm|imm32|ole32|oleaut32|shell32|setupapi|version|advapi32|cfgmgr32|comdlg32|shlwapi|ws2_32|ntdll|bcrypt|crypt32|dwmapi|opengl32|dinput8|ucrtbase|msvcrt|api-ms-win-[a-z0-9-]*)\.dll$$
+
+DBG_DIR := $(BUILD)/debug
+REL_DIR := $(BUILD)/release
+DBG_BIN := $(DBG_DIR)/imql$(EXE)
+REL_BIN := $(REL_DIR)/imql$(EXE)
+
+DBG_OBJS := $(patsubst %.c,$(DBG_DIR)/%.o,$(GAME_SRC) $(PC_SRC))
+REL_OBJS := $(patsubst %.c,$(REL_DIR)/%.o,$(GAME_SRC) $(PC_SRC))
+
+# --- reglas por perfil ---------------------------------------------------------
+$(DBG_DIR)/game/%.o: game/%.c $(HEADERS)
 	@mkdir -p $(dir $@)
-	$(CC) -std=c89 -pedantic $(PC_CFLAGS) -c $< -o $@
+	$(CC) $(GAME_WARN) $(DEBUG_OPT) -c $< -o $@
 
-$(BUILD)/pc/platform_pc/%.o: platform_pc/%.c $(wildcard game/*.h)
+$(DBG_DIR)/platform_pc/%.o: platform_pc/%.c $(HEADERS)
 	@mkdir -p $(dir $@)
-	$(CC) -std=gnu99 $(PC_CFLAGS) -c $< -o $@
+	$(CC) $(PC_WARN) $(DEBUG_OPT) $(SDL_CFLAGS) -c $< -o $@
 
-$(PC_BIN): $(PC_OBJS)
-	$(CC) $^ -o $@ $(PC_LIBS)
-
-# ---------------------------------------------------------------- QL
-QL_CC     := $(CROSS)gcc
-QL_FLAGS  := -m68000 -Os -std=c89 -pedantic -Wall -Wextra -Igame \
-             -ffreestanding -fno-pic -fno-pie -fomit-frame-pointer \
-             -fno-unwind-tables -fno-asynchronous-unwind-tables \
-             -fno-tree-loop-distribute-patterns
-QL_EXTRA  := 16384
-QL_STACK  := 4096
-
-QL_ELF    := $(BUILD)/ql/imql.elf
-QL_BIN    := $(BUILD)/ql/imql_bin
-QL_OBJS   := $(patsubst %.c,$(BUILD)/ql/%.o,$(GAME_SRC)) \
-             $(BUILD)/ql/platform_ql/platform_ql.o \
-             $(BUILD)/ql/platform_ql/rt.o \
-             $(BUILD)/ql/platform_ql/crt0.o
-
-$(BUILD)/ql/game/%.o: game/%.c $(wildcard game/*.h)
+$(REL_DIR)/game/%.o: game/%.c $(HEADERS)
 	@mkdir -p $(dir $@)
-	$(QL_CC) $(QL_FLAGS) -c $< -o $@
+	$(CC) $(GAME_WARN) $(RELEASE_OPT) -c $< -o $@
 
-$(BUILD)/ql/platform_ql/%.o: platform_ql/%.c $(wildcard game/*.h)
+$(REL_DIR)/platform_pc/%.o: platform_pc/%.c $(HEADERS)
 	@mkdir -p $(dir $@)
-	$(QL_CC) $(QL_FLAGS) -c $< -o $@
+	$(CC) $(PC_WARN) $(RELEASE_OPT) $(SDL_CFLAGS) -c $< -o $@
 
-$(BUILD)/ql/platform_ql/crt0.o: platform_ql/crt0.S
-	@mkdir -p $(dir $@)
-	$(QL_CC) -m68000 -c $< -o $@
+$(DBG_BIN): $(DBG_OBJS)
+	$(CC) $^ -o $@ $(DEBUG_LIBS)
 
-$(QL_ELF): $(QL_OBJS) platform_ql/ql.ld
-	$(QL_CC) -m68000 -nostdlib -static -no-pie -Wl,-q \
-	    -Wl,-T,platform_ql/ql.ld -Wl,-Map=$(BUILD)/ql/imql.map \
-	    -Wl,--no-warn-rwx-segments -Wl,--build-id=none -Wl,-z,noexecstack -o $@ $(QL_OBJS)
+$(REL_BIN): $(REL_OBJS)
+	$(CC) $^ -o $@ $(RELEASE_LIBS)
 
-$(QL_BIN): $(QL_ELF) tools/mkql.py
-	$(PYTHON) tools/mkql.py $(QL_ELF) $@ --cross $(CROSS) \
-	    --extra $(QL_EXTRA) --stack $(QL_STACK)
+# --- objetivos -----------------------------------------------------------------
+.PHONY: all debug release check-release run test clean
 
-# ---------------------------------------------------------------- objetivos
-.PHONY: all pc ql run-pc test deploy clean
+all: debug
 
-all: pc ql
+debug: $(DBG_BIN)
 
-pc: $(PC_BIN)
+release: $(REL_BIN)
 
-ql: $(QL_BIN)
+check-release: release
+	@echo "DLL de las que depende $(REL_BIN):"
+	@objdump -p $(REL_BIN) | sed -n 's/^[[:space:]]*DLL Name: //p' | sort -u
+	@bad=$$(objdump -p $(REL_BIN) | sed -n 's/^[[:space:]]*DLL Name: //p' \
+	        | grep -viE '$(SYS_DLLS)' || true); \
+	if [ -n "$$bad" ]; then \
+	    echo "ERROR: dependencias ajenas a Windows:"; echo "$$bad"; exit 1; \
+	else \
+	    echo "OK: solo DLL de Windows. Falta la prueba en un Windows limpio."; \
+	fi
 
-run-pc: pc
-	$(PC_BIN)
+run: debug
+	$(DBG_BIN)
 
-test: pc
-	SDL_VIDEODRIVER=dummy $(PC_BIN) --demo --dump $(BUILD)/pc/demo.pgm
-	@echo "OK: imagen en $(BUILD)/pc/demo.pgm"
-
-deploy: ql
-	@if [ -z "$(QL_DIR)" ]; then echo "Define QL_DIR=/ruta/a/la/carpeta/del/emulador"; exit 1; fi
-	cp $(QL_BIN) "$(QL_DIR)/imql_bin"
-	cp ql/boot "$(QL_DIR)/boot"
-	@echo "Copiado a $(QL_DIR). En el QL: LRUN mdv1_boot (ajusta la unidad en ql/boot)"
+test: debug
+	SDL_VIDEODRIVER=dummy $(DBG_BIN) --demo --dump $(DBG_DIR)/demo.pgm
+	@echo "OK: imagen en $(DBG_DIR)/demo.pgm"
 
 clean:
 	rm -rf $(BUILD)
