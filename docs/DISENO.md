@@ -62,8 +62,8 @@ Si se confirman reglas aleatorias, el generador de partidas deberá poder utiliz
 | 00 | Probar el entorno. | Hola Mundo validado en ambos sistemas |
 | 01 | Compilación mínima común con GCC y xtc68 | Parcial: Hola Mundo validado; IMQL con xtc68 pendiente |
 | 02 | Formato de pantalla y primitivas gráficas equivalentes | Validado |
-| 03 | Sprites monocromos con máscaras y borrado correcto | - |
-| 04 | Una habitación de prueba | - |
+| 03 | Sprites monocromos con máscaras y borrado correcto | Cerrada |
+| 04 | Una habitación de prueba | Siguiente |
 | 05 | Jugador, movimiento, salto y colisiones | - |
 | 06 | Ascensores y conexiones | - |
 | 07 | Robots y muerte | - |
@@ -74,7 +74,13 @@ Si se confirman reglas aleatorias, el generador de partidas deberá poder utiliz
 
 Cada fase debe funcionar en PC y compilar para QL antes de considerarse cerrada. Las pruebas de memoria y rendimiento en hardware real se introducirán cuanto antes.
 
-## 8. Decisiones y cuestiones abiertas
+## 8. Proceso de cada fase
+
+1. Creación de un documento docs/FaseX.md con lo que se va a hacer en la fase
+2. Desarrollo y validación hasta que no haya errores
+3. Una vez cerrado el código, se cierra la fase copiando los fuentes a un directorio faseX antes de continuar con la siguiente fase, por si hay que volver atrás en un momento dado.
+
+## 9. Decisiones y cuestiones abiertas
 
 **Decidido:** port de la versión monocroma del Spectrum; motor común en C; sin voces digitalizadas; QL original de 128 KB como destino obligatorio.
 

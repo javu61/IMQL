@@ -1,6 +1,6 @@
 # Fase 3: sprites monocromos en movimiento
 
-**Estado:** implementación PC verificada; validación QL pendiente
+**Estado:** cerrada
 
 **Objetivo:** demostrar un sprite monocromo de 8 × 8 píxeles con máscara, movimiento por píxeles no alineados y restauración exacta del fondo en PC y QL.
 
@@ -40,4 +40,6 @@ No se incluyen física de jugador, colisiones, habitaciones, robots ni varios sp
 - La prueba de primitivas verificó máscara, `x=3` y restauración byte a byte, incluidas posiciones solapadas.
 - Los raw PC de los fotogramas 0, 30, 60, 90 y 120 coinciden con un modelo independiente del fondo, la máscara y las posiciones.
 - El raw inicial y final son idénticos; checksum `818112`.
-- Falta ejecutar el binario QL y comparar su raw con el PC; no se ha validado QL físico en este trabajo.
+- Validación reportada: el sprite se mueve con el cursor en PC y mediante el guion en QL; el fondo y el borrado no presentan errores.
+- El leve parpadeo QL queda pendiente para la fase de sincronización.
+- Los fuentes de la fase quedan archivados en `fase 3/`.
