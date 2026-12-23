@@ -1,6 +1,6 @@
 # Fase 5: Jugador, movimiento, salto y colisiones
 
-**Estado:** en curso
+**Estado:** cerrada; fuentes archivados en `fase 5/`; optimización de rendimiento QL diferida a la fase 11
 
 **Objetivo:** convertir el sprite de demostración en un jugador controlado por la habitación de la fase 4, con movimiento horizontal, salto, gravedad y colisiones con el suelo, las plataformas y el muro vertical.
 
@@ -54,4 +54,5 @@ No se incluyen animación del jugador, ascensores, robots, muerte, varias habita
 - Las pruebas adicionales de caída al suelo (`y=216`), parada ante el muro (`x=216`), salto solo desde apoyo y 100.000 frames aleatorios sin colisiones inválidas han pasado.
 - `platform_ql/platform_ql.c` lee el teclado QL real con `MT.IPCOM` y ya no utiliza el guion automático.
 - Compilación estricta C89 y sintaxis QL con stub QDOS verificadas; no se ha ejecutado QL físico.
-- Los fuentes todavía no se archivan en `fase 5/` porque la fase está en curso.
+- Los seis fuentes comunes de la fase 5 se han archivado en `fase 5/`.
+- La lentitud reportada en QL se aplaza a la optimización y validación de la fase 11.
