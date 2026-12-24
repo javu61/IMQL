@@ -28,7 +28,7 @@ ifeq ($(OS),Windows_NT)
 EXE := .exe
 endif
 
-GAME_SRC := game/fb.c game/game.c
+GAME_SRC := game/game_loop.c game/sala_loader.c game/jugador.c game/salas_ejemplo.c
 PC_SRC   := platform_pc/platform_pc.c
 HEADERS  := $(wildcard game/*.h)
 
