@@ -1,7 +1,7 @@
 #include <qdos.h>
 #include <stdio.h>
-#include "game.h"
-#include "platform.h"
+
+#include "plataforma.h"
 #include "fb.h"
 
 #define SV_CHBASE 0x78
@@ -22,27 +22,11 @@
 static u8 *screen_base = DEFAULT_SCREEN_BASE;
 static char key_params[8] = {9, 1, 0, 0, 0, 0, 0, 2};
 static volatile u32 ql_poll_count;
-static u32 ql_cycle_start;
-static int ql_cycle_aligned;
 static QL_LINK_t ql_poll_link;
 
 static void ql_poll(void)
 {
     ql_poll_count = (ql_poll_count + 1u) & QL_POLL_MASK;
-}
-
-static int ql_poll_before(u32 now, u32 target)
-{
-    return ((now - target) & QL_POLL_MASK) >= 0x80000000u;
-}
-
-static void ql_wait_next_poll(void)
-{
-    u32 target;
-
-    target = (ql_poll_count + 1u) & QL_POLL_MASK;
-    while (ql_poll_before(ql_poll_count, target)) {
-    }
 }
 
 static void detect_screen_base(void)
@@ -53,23 +37,23 @@ static void detect_screen_base(void)
     char *table_top;
     char *channel;
 
-    sysvars = NULL;
+    sysvars = 0;
     version = 0;
     mt_inf(&sysvars, &version);
-    if (sysvars == NULL) {
+    if (sysvars == 0) {
         return;
     }
     table_base = *(char **)(sysvars + SV_CHBASE);
     table_top = *(char **)(sysvars + SV_CHTOP);
-    if (table_base == NULL || table_top == NULL || table_top <= table_base) {
+    if (table_base == 0 || table_top == 0 || table_top <= table_base) {
         return;
     }
     channel = *(char **)table_base;
-    if (channel == NULL) {
+    if (channel == 0) {
         return;
     }
     screen_base = *(u8 **)(channel + SD_SCRB);
-    if (screen_base == NULL) {
+    if (screen_base == 0) {
         screen_base = DEFAULT_SCREEN_BASE;
     }
 }
@@ -80,19 +64,36 @@ static int read_key_row(char row)
     return mt_ipcom(key_params);
 }
 
-void plat_init(void)
+static void input_clear(InputState *in)
 {
-    short mode = 8;
-    short type = -1;
+    in->izq = 0;
+    in->der = 0;
+    in->arriba = 0;
+    in->abajo = 0;
+    in->salto = 0;
+    in->pausa = 0;
+    in->salir = 0;
+    in->arriba_press = 0;
+    in->abajo_press = 0;
+    in->salto_press = 0;
+}
 
+int plat_init(int argc, char **argv)
+{
+    short mode;
+    short type;
+
+    (void)argc;
+    (void)argv;
+    mode = 8;
+    type = -1;
     mt_dmode(&mode, &type);
     detect_screen_base();
     ql_poll_count = 0;
     ql_poll_link.l_next = 0;
     ql_poll_link.l_rtn = ql_poll;
     mt_lpoll(&ql_poll_link);
-    ql_cycle_start = ql_poll_count;
-    ql_cycle_aligned = 0;
+    return 1;
 }
 
 void plat_shutdown(void)
@@ -113,7 +114,7 @@ void plat_shutdown(void)
     }
 }
 
-u8 *plat_fb(void)
+unsigned char *plat_fb(void)
 {
     return screen_base;
 }
@@ -122,73 +123,37 @@ void plat_present(void)
 {
 }
 
-u16 plat_keys(void)
+unsigned long plat_get_ticks(void)
 {
-    u16 keys;
+    return (unsigned long)ql_poll_count;
+}
+
+void plat_idle(void)
+{
+}
+
+void plat_poll_input(InputState *in)
+{
     int row_cursors;
     int row_modifiers;
 
-    keys = 0;
+    input_clear(in);
     row_cursors = read_key_row(QL_ROW_CURSORS);
     if (row_cursors >= 0) {
-        if (row_cursors & QL_LEFT) {
-            keys |= KEY_LEFT;
-        }
-        if (row_cursors & QL_RIGHT) {
-            keys |= KEY_RIGHT;
-        }
-        if (row_cursors & QL_UP) {
-            keys |= KEY_UP;
-        }
-        if (row_cursors & QL_DOWN) {
-            keys |= KEY_DOWN;
-        }
-        if (row_cursors & QL_SPACE) {
-            keys |= KEY_FIRE;
-        }
-        if (row_cursors & QL_ESC) {
-            keys |= KEY_QUIT;
-        }
+        in->izq = (row_cursors & QL_LEFT) ? 1 : 0;
+        in->der = (row_cursors & QL_RIGHT) ? 1 : 0;
+        in->arriba = (row_cursors & QL_UP) ? 1 : 0;
+        in->abajo = (row_cursors & QL_DOWN) ? 1 : 0;
+        in->salto = (row_cursors & QL_SPACE) ? 1 : 0;
+        in->salir = (row_cursors & QL_ESC) ? 1 : 0;
     }
-
     row_modifiers = read_key_row(QL_ROW_MODIFIERS);
     if (row_modifiers >= 0 && (row_modifiers & QL_CTRL)) {
-        keys |= KEY_FIRE;
+        in->salto = 1;
     }
-    return keys;
-}
-
-void plat_cycle_begin(void)
-{
-    if (!ql_cycle_aligned) {
-        ql_wait_next_poll();
-    }
-    ql_cycle_start = ql_poll_count;
-    ql_cycle_aligned = 1;
-}
-
-void plat_wait_cycle(void)
-{
-    u32 target;
-    u32 elapsed;
-    int waited;
-
-    target = (ql_cycle_start + 1u) & QL_POLL_MASK;
-    waited = ql_poll_before(ql_poll_count, target);
-    while (ql_poll_before(ql_poll_count, target)) {
-    }
-    elapsed = (ql_poll_count - ql_cycle_start) & QL_POLL_MASK;
-    ql_cycle_aligned = (waited && elapsed == 1u);
-}
-
-void plat_beep(u16 pitch, u16 frames)
-{
-    (void)pitch;
-    (void)frames;
 }
 
 int main(void)
 {
-    game_run();
-    return 0;
+    return game_main(0, 0);
 }

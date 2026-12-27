@@ -19,6 +19,7 @@ void cargar_sala(unsigned char id_sala, const SalaDef *def) {
     unsigned short mask_registrados = estado_muebles_salas[id_sala & 31];
 
     sala.id_sala = id_sala;
+    sala.def = def;
 
     /* 1. Limpiar matriz de colisiones (720 bytes) */
     for (f = 0; f < SALA_FILAS; f++) {

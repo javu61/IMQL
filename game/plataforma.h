@@ -3,7 +3,11 @@
 
 #include "sala_tipos.h"
 
-/* Estado de controles independiente del hardware */
+#define GAME_TICK_HZ       50u
+#define GAME_TICKS_PER_CYCLE 2u
+#define GAME_FPS           (GAME_TICK_HZ / GAME_TICKS_PER_CYCLE)
+#define GAME_CYCLE_MS      40u
+
 typedef struct {
     unsigned char izq;
     unsigned char der;
@@ -12,29 +16,35 @@ typedef struct {
     unsigned char salto;
     unsigned char pausa;
     unsigned char salir;
+    unsigned char arriba_press;
+    unsigned char abajo_press;
+    unsigned char salto_press;
 } InputState;
 
-/* --- INTERFAZ DE PLATAFORMA (implementada en platform_pc y platform_ql) --- */
-int           plat_init(void);
+extern SalaActual sala;
+extern Jugador jug;
+
+int           plat_init(int argc, char **argv);
 void          plat_shutdown(void);
 unsigned long plat_get_ticks(void);
 void          plat_poll_input(InputState *in);
 void          plat_idle(void);
+unsigned char *plat_fb(void);
+void          plat_present(void);
 
-/* --- INTERFAZ DE RENDERIZADO (ventana jugable 240x192 + HUD) --- */
 void render_init(void);
 void render_dibujar_sala_base(const SalaDef *def);
 void render_dibujar_frame(void);
 
-/* --- FUNCIONES DEL MOTOR EN game/ --- */
 void salas_reset_progreso(void);
 void cargar_sala(unsigned char id_sala, const SalaDef *def);
 void jugador_init(int x_ini, int y_ini, signed char dir_ini);
 void jugador_actualizar(const InputState *in);
-void entorno_actualizar(void);
+void jugador_morir(void);
+void entorno_actualizar(const InputState *in);
 void robots_actualizar(void);
 int  comprobar_peligros(void);
-void jugador_morir(void);
 void game_loop(int *jugando);
+int  game_main(int argc, char **argv);
 
-#endif /* PLATAFORMA_H */
+#endif
