@@ -2,9 +2,9 @@
 
 ## Objetivo
 
-IMQL es un proyecto para portar **Impossible Mission** al **Sinclair QL**, tomando como referencia el ZX Spectrum y la habitación gráfica de pruebas facilitada, y prescindiendo de voces y sonidos digitalizados.
+IMQL es un proyecto para portar **Impossible Mission** al **Sinclair QL**, tomando como referencia el ZX Spectrum, prescindiendo de voces y sonidos digitalizados.
 
-**Objetivo:** el juego debe funcionar y ser jugable en un **Sinclair QL original con 128 KB de RAM, sin ampliaciones**. Los emuladores son herramientas de desarrollo y prueba, no el destino final. La fidelidad jugable y la compatibilidad con 128 KB tienen prioridad sobre efectos accesorios.
+El **objetivo final** es que el juego debe funcionar y ser jugable en un **Sinclair QL original con 128 KB de RAM, sin ampliaciones**. Los emuladores son herramientas de desarrollo y prueba, no el destino final. La fidelidad jugable y la compatibilidad con 128 KB tienen prioridad sobre efectos accesorios.
 
 ## Enfoque
 
