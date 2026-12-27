@@ -22,7 +22,9 @@
 static u8 *screen_base = DEFAULT_SCREEN_BASE;
 static char key_params[8] = {9, 1, 0, 0, 0, 0, 0, 2};
 static volatile u32 ql_poll_count;
-static QL_LINK_t ql_poll_link;
+static QL_LINK_t *ql_poll_link;
+static jobid_t ql_job;
+static int ql_poll_installed;
 
 static void ql_poll(void)
 {
@@ -82,6 +84,9 @@ int plat_init(int argc, char **argv)
 {
     short mode;
     short type;
+    char *sysvars;
+    long version;
+    long error;
 
     (void)argc;
     (void)argv;
@@ -90,9 +95,19 @@ int plat_init(int argc, char **argv)
     mt_dmode(&mode, &type);
     detect_screen_base();
     ql_poll_count = 0;
-    ql_poll_link.l_next = 0;
-    ql_poll_link.l_rtn = ql_poll;
-    mt_lpoll(&ql_poll_link);
+    ql_poll_link = 0;
+    ql_poll_installed = 0;
+    sysvars = 0;
+    version = 0;
+    ql_job = mt_inf(&sysvars, &version);
+    ql_poll_link = (QL_LINK_t *)mt_alchp((long)sizeof(QL_LINK_t), &error, ql_job);
+    if (ql_poll_link == 0) {
+        return 0;
+    }
+    ql_poll_link->l_next = 0;
+    ql_poll_link->l_rtn = ql_poll;
+    mt_lpoll(ql_poll_link);
+    ql_poll_installed = 1;
     return 1;
 }
 
@@ -101,7 +116,14 @@ void plat_shutdown(void)
     chanid_t channel;
     int written;
 
-    mt_rpoll(&ql_poll_link);
+    if (ql_poll_installed) {
+        mt_rpoll(ql_poll_link);
+        ql_poll_installed = 0;
+    }
+    if (ql_poll_link != 0) {
+        mt_rechp((char *)ql_poll_link);
+        ql_poll_link = 0;
+    }
     channel = io_open("mdv1_imql.raw", NEW_OVER);
     if (channel < 0) {
         printf("No se pudo abrir mdv1_imql.raw\n");
@@ -151,6 +173,14 @@ void plat_poll_input(InputState *in)
     if (row_modifiers >= 0 && (row_modifiers & QL_CTRL)) {
         in->salto = 1;
     }
+}
+
+int plat_quit_requested(void)
+{
+    InputState in;
+
+    plat_poll_input(&in);
+    return in.salir;
 }
 
 int main(void)

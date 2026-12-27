@@ -32,8 +32,8 @@ Portar Impossible Mission al Sinclair QL original de 128 KB, usando PC con SDL2 
 - `game/jugador.c`: movimiento, salto y colisiones del jugador.
 - `game/entorno.c`: movimiento básico de elevadores.
 - `game/robots.c`: patrulla y contacto peligroso.
-- `game/render.c`: dibujado de sala, entidades y HUD.
-- `game/fb.c`: primitivas del framebuffer QL modo 8.
+- `game/render.c`: sala base cacheada, entidades y HUD; actualiza solo los sprites que cambian.
+- `game/fb.c`: primitivas del framebuffer QL modo 8 y líneas por tramos.
 - `platform_pc/`: SDL2, teclado, reloj y presentación.
 - `platform_ql/`: QDOS, pantalla, teclado y contador de 50 Hz.
 
@@ -49,14 +49,14 @@ Implementado como base:
 - Movimiento horizontal, salto, gravedad y colisiones básicas.
 - Patrulla horizontal de robots y detección de contacto.
 - Elevadores con destino mínimo/máximo y transporte del jugador.
-- Dibujado completo de la escena y HUD básico.
+- Dibujado de la sala base y de los sprites con restauración del fondo.
 - Demo PC con salida automática y volcados PGM/raw.
 
 Pendiente para el siguiente desarrollo:
 
 - Ajustar sprite, colisiones y transiciones entre salas.
 - Completar comportamientos de robots, objetos y mobiliario.
-- Optimizar el redibujado después de medir el QL.
+- Medir y ajustar el cache de dibujado en el QL.
 - Incorporar reglas de partida, tiempo, vidas y progresión.
 - Validar compilación y comportamiento en QL real.
 

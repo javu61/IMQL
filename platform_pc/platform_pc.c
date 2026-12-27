@@ -228,6 +228,11 @@ void plat_poll_input(InputState *in)
     demo_frame++;
 }
 
+int plat_quit_requested(void)
+{
+    return quit_flag;
+}
+
 void plat_present(void)
 {
     if (ren == 0 || tex == 0) {

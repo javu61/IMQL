@@ -99,9 +99,44 @@ u8 fb_getpixel(const u8 *fb, i16 x, i16 y)
     return (u8)((bits & 3) | ((bits & 8) ? 4 : 0));
 }
 
+static i16 put_run(u8 *fb, i16 x, i16 y, i16 w, u8 col)
+{
+    u8 *p;
+    u8 shift;
+    u8 count;
+    u8 mask;
+    u8 color;
+    u8 high;
+    u8 low;
+    u8 high_bits;
+    u8 low_bits;
+    int i;
+
+    p = pixel_address(fb, x, y);
+    shift = pixel_shift(x);
+    count = (u8)(4 - (x & 3));
+    if (count > w) {
+        count = (u8)w;
+    }
+    mask = (u8)(((1u << (count * 2)) - 1u) <<
+                (shift - (count - 1) * 2));
+    color = color_bits(col);
+    high = (u8)((color >> 2) & 3);
+    low = (u8)(color & 3);
+    high_bits = 0;
+    low_bits = 0;
+    for (i = 0; i < count; ++i) {
+        high_bits = (u8)(high_bits | (u8)(high << (shift - i * 2)));
+        low_bits = (u8)(low_bits | (u8)(low << (shift - i * 2)));
+    }
+    p[0] = (u8)((p[0] & (u8)~mask) | (high_bits & mask));
+    p[1] = (u8)((p[1] & (u8)~mask) | (low_bits & mask));
+    return (i16)count;
+}
+
 void fb_hline(u8 *fb, i16 x, i16 y, i16 w, u8 col)
 {
-    i16 i;
+    i16 count;
 
     if (y < 0 || y >= FB_H || w <= 0) {
         return;
@@ -116,8 +151,10 @@ void fb_hline(u8 *fb, i16 x, i16 y, i16 w, u8 col)
     if (x + w > FB_W) {
         w = (i16)(FB_W - x);
     }
-    for (i = 0; i < w; ++i) {
-        fb_pset(fb, (i16)(x + i), y, col);
+    while (w > 0) {
+        count = put_run(fb, x, y, w, col);
+        x = (i16)(x + count);
+        w = (i16)(w - count);
     }
 }
 
