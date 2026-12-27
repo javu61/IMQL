@@ -16,7 +16,7 @@ set "PATH=%XTC68%\bin;%PATH%"
 set "QDOS=%XTC68%\share\qdos"
 
 set "NOMBRE=imql"
-set "FUENTES=game\fb.c game\game.c platform_ql\platform_ql.c"
+set "FUENTES=game\main.c game\game_loop.c game\jugador.c game\sala_loader.c game\salas_ejemplo.c game\render.c game\fb.c game\entorno.c game\robots.c platform_ql\platform_ql.c"
 set "DESTINO=%~1"
 if /i "%~1"=="hola" (
     set "NOMBRE=hola"

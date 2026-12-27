@@ -1,20 +1,32 @@
-Log del Proyecto: IMQL
-## Decisiones Clave y Enfoque Actual ##
+# Estado del proyecto: IMQL
 
-- **Descarte de old/**: Las fases y pruebas en old/ se archivan como prototipo descartado (se conservan en Git, pero no como base activa; solo se revalida el framebuffer si es útil).
-- **Referencia Visual**: Objetivo basado en la versión de Sinclair Spectrum adaptada a QL Modo 8 (256 × 256 px, 8 colores).
-- **Bucle de Juego (50 Hz / 20 ms)**: Basado en deadlines absolutos para evitar la acumulación de retrasos acumulativos entre ciclos tardíos.
-- **Hito Prioritario Temprano**: Probar el sprite real animado del jugador (quieto, carrera, salto, caída) sobre suelo liso antes de dibujar habitaciones, evaluando el rendimiento en C para decidir si requiere rutinas en ensamblador.
+## Base de trabajo actual
 
-## Plan de Fases
+- Se eliminó `old/` y se conservó en la base activa el framebuffer modo 8, la plataforma PC y la prueba Hola Mundo.
+- Se unificó la API entre `game/`, `platform_pc/` y `platform_ql/`.
+- El bucle usa un contador de 50 Hz con 2 ticks por ciclo: 25 FPS y 40 ms por ciclo.
+- `game/main.c` inicializa la plataforma, la sala y el jugador.
+- `game/sala_loader.c` y `game/salas_ejemplo.c` separan los datos de la habitación de su estado activo.
+- `game/jugador.c` implementa movimiento, salto, gravedad y colisiones básicas.
+- `game/robots.c` implementa patrulla básica y contacto peligroso.
+- `game/entorno.c` implementa movimiento básico de elevadores.
+- `game/render.c` y `game/fb.c` dibujan la sala, las entidades y el HUD en el framebuffer modo 8.
 
-| Fase | Título | Estado | Tareas |
-| :--- | :--- | :--- | :--- |
-| F0 | Limpieza y Esqueleto Mínimo | Pendiente | • Limpiar dependencias de `old/` en Makefile y scripts.<br>• Dejar base mínima en `game/` compilable para PC y QL. |
-| F1 | Bucle de Tiempo y Entrada | Pendiente | • Scheduler de 20 ms por ciclo con control de retardos.<br>• Control de teclado (lectura de estado, pausa y salida). |
-| F2 | Sprite Real del Jugador y Física Básica | Pendiente | • Definición de frames (quieto, carrera, salto, caída) y máscaras.<br>• Animación y movimiento básico sin fondo ni salas.<br>• Medición de tiempos en QL (evaluar si requiere C o ensamblador). |
-| F3 | Framebuffer QL Modo 8 y Primera Habitación | Pendiente | • Framebuffer QL de 32 KB.<br>• Carga y renderizado estático de salas a partir de las tablas nuevas (`sala_tipos.h`, `salas_ejemplo.c`). |
-| F4 | Enemigos, Ascensores y Objetos | Pendiente | • Movimiento de robots, peligros y colisiones mortales.<br>• Ascensores y búsqueda en mobiliario. |
-| F5 | Reglas de Juego y Progresión | Pendiente | • Reloj global, vidas, reaparición y lógica de victoria/derrota. |
-| F6 | Contenido, Memoria y Validación Final | Pendiente | • Carga de todas las habitaciones.<br>• Prueba de memoria y velocidad en Sinclair QL real de 128 KB y emuladores. |
+## Verificación
 
+- Comprobación sintáctica C89 del código común: correcta.
+- Compilación PC debug y release enlazadas con un stub SDL2 de prueba: correctas.
+- `make test`: demo de 30 ciclos ejecutada; genera PGM y raw de 32 768 bytes.
+- Prueba del framebuffer: los 8 colores y las coordenadas 256 × 256 son correctos.
+- Sintaxis y enlace QL con stub QDOS: correctos.
+- Demo PC con AddressSanitizer y UBSan: sin errores.
+
+Pendiente de validación real: SDL2 en MSYS2 UCRT64, compilación con xtc68, ejecución en Q-emuLator y comportamiento en QL físico.
+
+## Próximos pasos
+
+1. Compilar y ejecutar el base PC y corregir los ajustes de colisiones, sprite y dibujado.
+2. Compilar el mismo código con xtc68 y comparar los volcados raw PC/QL.
+3. Medir memoria y tiempo de ciclo en QL antes de optimizar el redibujado.
+4. Ampliar habitaciones, comportamientos de robots, objetos y reglas de juego.
+5. Validar teclado, temporización y memoria en QL físico de 128 KB.

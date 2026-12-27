@@ -1,24 +1,3 @@
-# IMQL - Makefile de la version PC (MSYS2 UCRT64 + GCC + SDL2)
-#
-# Ejecutar desde la consola "MSYS2 UCRT64" (ver docs/NOTAS_PC.md).
-#
-#   make debug          build/debug/imql(.exe)    simbolos, SDL2 dinamica
-#   make release        build/release/imql(.exe)  optimizado, enlace estatico
-#   make check-release  lista las DLL del release y falla si hay ajenas a Windows
-#   make run            compila el debug y lo ejecuta (cursores, Esc sale)
-#   make demo           igual, pero con el guion automatico de teclas
-#   make test           prueba sin ventana: guion de teclas + imagen PGM
-#   make clean
-#
-#   make ql             PC debug + QL: genera build/ql/imql_bin (via xtc68)
-#   make hola           Hola Mundo PC (build/hola/hola.exe) y QL (hola_bin)
-#   make todo           debug + release + QL
-#   make ql QL_DIR=C:/emu/mdv1   ademas copia los _bin a esa carpeta
-#
-# La parte QL se compila con xtc68 llamando a xtc68/compilar.bat, asi que solo
-# funciona en Windows (desde MSYS2). Ver docs/NOTAS_QL.md. Compilador:
-# variable de entorno XTC68 (por defecto C:\xtc68).
-
 CC         ?= gcc
 PKG_CONFIG ?= pkg-config
 
@@ -28,47 +7,40 @@ ifeq ($(OS),Windows_NT)
 EXE := .exe
 endif
 
-GAME_SRC := game/main.c game/game_loop.c game/sala_loader.c game/jugador.c game/salas_ejemplo.c
+GAME_SRC := game/main.c game/game_loop.c game/jugador.c game/sala_loader.c \
+            game/salas_ejemplo.c game/render.c game/fb.c game/entorno.c game/robots.c
 PC_SRC   := platform_pc/platform_pc.c
+QL_SRC   := $(GAME_SRC) platform_ql/platform_ql.c
 HEADERS  := $(wildcard game/*.h)
 
-# Codigo comun: C89 estricto, porque tambien tiene que compilar con C68.
 GAME_WARN := -std=c89 -pedantic -Wall -Wextra \
              -Werror=implicit-function-declaration -Igame
-# Capa SDL2: puede usar extensiones; no debe contaminar game/.
 PC_WARN   := -std=gnu99 -Wall -Wextra -Igame
 
 DEBUG_OPT   := -g -O0 -DDEBUG
 RELEASE_OPT := -O2 -DNDEBUG
 
-# --- SDL2 dinamica (debug) ---------------------------------------------------
-SDL_CFLAGS      := $(shell $(PKG_CONFIG) --cflags sdl2)
-SDL_LIBS        := $(shell $(PKG_CONFIG) --libs sdl2)
-# En debug se prefiere consola (se ven mensajes de error): se quita -mwindows.
-DEBUG_LIBS      := $(filter-out -mwindows,$(SDL_LIBS))
+SDL_CFLAGS      = $(shell $(PKG_CONFIG) --cflags sdl2)
+SDL_LIBS        = $(shell $(PKG_CONFIG) --libs sdl2)
+DEBUG_LIBS      = $(filter-out -mwindows,$(SDL_LIBS))
 ifeq ($(OS),Windows_NT)
 DEBUG_LIBS      += -mconsole
 endif
 
-# --- SDL2 estatica (release) -------------------------------------------------
-# -static hace que el enlazador use libSDL2.a (no la biblioteca de importacion
-# libSDL2.dll.a). Las dependencias salen de pkg-config --static.
-# PENDIENTE de verificar en UCRT64 real (docs/NOTAS_PC.md, seccion 9).
-SDL_STATIC_LIBS := $(shell $(PKG_CONFIG) --static --libs sdl2)
-RELEASE_LIBS    := -static $(SDL_STATIC_LIBS)
+SDL_STATIC_LIBS = $(shell $(PKG_CONFIG) --static --libs sdl2)
+RELEASE_LIBS    = -static $(SDL_STATIC_LIBS)
 
-# DLL que se consideran parte de Windows (no cuentan como dependencia ajena).
 SYS_DLLS := ^(kernel32|user32|gdi32|winmm|imm32|ole32|oleaut32|shell32|setupapi|version|advapi32|cfgmgr32|comdlg32|shlwapi|ws2_32|ntdll|bcrypt|crypt32|dwmapi|opengl32|dinput8|ucrtbase|msvcrt|api-ms-win-[a-z0-9-]*)\.dll$$
 
 DBG_DIR := $(BUILD)/debug
 REL_DIR := $(BUILD)/release
 DBG_BIN := $(DBG_DIR)/imql$(EXE)
 REL_BIN := $(REL_DIR)/imql$(EXE)
+QL_BIN  := $(BUILD)/ql/imql_bin
 
 DBG_OBJS := $(patsubst %.c,$(DBG_DIR)/%.o,$(GAME_SRC) $(PC_SRC))
 REL_OBJS := $(patsubst %.c,$(REL_DIR)/%.o,$(GAME_SRC) $(PC_SRC))
 
-# --- reglas por perfil ---------------------------------------------------------
 $(DBG_DIR)/game/%.o: game/%.c $(HEADERS)
 	@mkdir -p $(dir $@)
 	$(CC) $(GAME_WARN) $(DEBUG_OPT) -c $< -o $@
@@ -91,10 +63,11 @@ $(DBG_BIN): $(DBG_OBJS)
 $(REL_BIN): $(REL_OBJS)
 	$(CC) $^ -o $@ $(RELEASE_LIBS)
 
-# --- objetivos -----------------------------------------------------------------
-.PHONY: demo all todo debug release check-release run test clean ql QL hola hola-pc hola-ql
+.PHONY: all pc todo debug release check-release run demo test clean ql QL hola hola-pc hola-ql
 
 all: debug
+
+pc: debug release
 
 todo: debug release ql
 
@@ -120,26 +93,25 @@ demo: debug
 	$(DBG_BIN) --demo
 
 test: debug
-	SDL_VIDEODRIVER=dummy $(DBG_BIN) --demo --dump $(DBG_DIR)/demo.pgm
-	@echo "OK: imagen en $(DBG_DIR)/demo.pgm"
+	SDL_VIDEODRIVER=dummy $(DBG_BIN) --demo --frames 30 --dump $(DBG_DIR)/demo.pgm --dump-raw $(DBG_DIR)/demo.raw
+	@echo "OK: imagen y raw en $(DBG_DIR)"
 
 clean:
 	rm -rf $(BUILD)
 
-# --- QL (xtc68) ------------------------------------------------------------------
 ifeq ($(OS),Windows_NT)
 QL_BUILD = cmd.exe //c "xtc68\compilar.bat $(1) $(QL_DIR)"
 else
 QL_BUILD = @echo "ERROR: la compilacion QL (xtc68) solo funciona en Windows" && false
 endif
 
-# Compila el juego para QL (el PC debug ya se genera con "make debug").
-ql: debug
+$(QL_BIN): $(QL_SRC) $(HEADERS) xtc68/compilar.bat xtc68/Convert-QDOS.ps1
 	$(call QL_BUILD,)
+
+ql: $(QL_BIN)
 
 QL: ql
 
-# --- Hola Mundo (prueba de la cadena) -------------------------------------------
 hola-pc: hola/hola.c
 	@mkdir -p $(BUILD)/hola
 	$(CC) -std=c89 -pedantic -Wall -Wextra hola/hola.c -o $(BUILD)/hola/hola$(EXE)

@@ -10,25 +10,31 @@ static u8 expand_pairs(u8 pair)
     return (u8)(((pair & 1) ? 0x55 : 0) | ((pair & 2) ? 0xAA : 0));
 }
 
-static u8 pixel_shift(i16 x)
-{
-    return (u8)(6 - ((x >> 1) & 3) * 2);
-}
-
 static u8 *pixel_address(u8 *fb, i16 x, i16 y)
 {
-    return fb + ((u16)y * FB_STRIDE) + ((u16)(x >> 3) << 1);
+    return fb + ((u16)y * FB_STRIDE) + ((u16)(x >> 2) << 1);
+}
+
+static u8 pixel_shift(i16 x)
+{
+    return (u8)(6 - (x & 3) * 2);
 }
 
 static void put_pixel(u8 *fb, i16 x, i16 y, u8 col)
 {
-    u8 *p = pixel_address(fb, x, y);
-    u8 shift = pixel_shift(x);
-    u8 mask = (u8)(3 << shift);
-    u8 bits = color_bits(col);
-    u8 high = (u8)((bits >> 2) & 3);
-    u8 low = (u8)(bits & 3);
+    u8 *p;
+    u8 shift;
+    u8 mask;
+    u8 bits;
+    u8 high;
+    u8 low;
 
+    p = pixel_address(fb, x, y);
+    shift = pixel_shift(x);
+    mask = (u8)(3 << shift);
+    bits = color_bits(col);
+    high = (u8)((bits >> 2) & 3);
+    low = (u8)(bits & 3);
     p[0] = (u8)((p[0] & (u8)~mask) | (u8)(high << shift));
     p[1] = (u8)((p[1] & (u8)~mask) | (u8)(low << shift));
 }
@@ -36,10 +42,13 @@ static void put_pixel(u8 *fb, i16 x, i16 y, u8 col)
 void fb_fill(u8 *fb, u8 col)
 {
     u32 i;
-    u8 bits = color_bits(col);
-    u8 first = expand_pairs((u8)((bits >> 2) & 3));
-    u8 second = expand_pairs((u8)(bits & 3));
+    u8 bits;
+    u8 first;
+    u8 second;
 
+    bits = color_bits(col);
+    first = expand_pairs((u8)((bits >> 2) & 3));
+    second = expand_pairs((u8)(bits & 3));
     for (i = 0; i < (u32)FB_SIZE; i += 2) {
         fb[i] = first;
         fb[i + 1] = second;
@@ -82,7 +91,7 @@ u8 fb_getpixel(const u8 *fb, i16 x, i16 y)
     if (x < 0 || x >= FB_W || y < 0 || y >= FB_H) {
         return COL_BLACK;
     }
-    p = fb + ((u16)y * FB_STRIDE) + ((u16)(x >> 3) << 1);
+    p = pixel_address((u8 *)fb, x, y);
     shift = pixel_shift(x);
     high = (u8)((p[0] >> shift) & 3);
     low = (u8)((p[1] >> shift) & 3);
@@ -164,33 +173,17 @@ void fb_sprite_restore(u8 *fb, i16 x, i16 y, i16 h, const u8 *background)
     }
 }
 
-void fb_sprite_draw(u8 *fb, i16 x, i16 y, i16 h, const u8 *rows, const u8 *mask, u8 col)
+void fb_sprite_draw(u8 *fb, i16 x, i16 y, i16 h, const u16 *rows, const u16 *mask, u8 col)
 {
     i16 row;
     i16 column;
-    u8 bit;
+    u16 bit;
 
     for (row = 0; row < h; ++row) {
         for (column = 0; column < FB_SPRITE_W; ++column) {
-            bit = (u8)(0x80 >> column);
+            bit = (u16)(0x800 >> column);
             if ((mask[row] & bit) != 0 && (rows[row] & bit) != 0) {
                 fb_pset(fb, (i16)(x + column), (i16)(y + row), col);
-            }
-        }
-    }
-}
-
-void fb_blit8(u8 *fb, i16 x, i16 y, i16 h, const u8 *rows)
-{
-    i16 row;
-    i16 column;
-    u8 bit;
-
-    for (row = 0; row < h; ++row) {
-        for (column = 0; column < FB_SPRITE_W; ++column) {
-            bit = (u8)(0x80 >> column);
-            if ((rows[row] & bit) != 0) {
-                fb_pset(fb, (i16)(x + column), (i16)(y + row), COL_WHITE);
             }
         }
     }

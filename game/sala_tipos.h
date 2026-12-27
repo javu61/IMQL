@@ -1,29 +1,31 @@
 #ifndef SALA_TIPOS_H
 #define SALA_TIPOS_H
 
-/* --- LÍMITES FIJOS EN RAM POR SALA --- */
 #define MAX_ASCENSORES 4
 #define MAX_ROBOTS     6
 #define MAX_MUEBLES    8
 #define MAX_DISPAROS   4
 
-/* --- REJILLA DE BLOQUES (8x8 píxeles físicos en Modo 8) --- */
-#define SALA_COLS      30   /* 240 píxeles de ancho jugable */
-#define SALA_FILAS     24   /* 192 píxeles de alto jugable */
+#define SALA_COLS      30
+#define SALA_FILAS     24
+#define BLOQUE_PIXEL   8
 
-/* --- TIPOS DE BLOQUE ESTÁTICO --- */
+#define JUG_ANCHO      12
+#define JUG_ALTO       24
+#define ROBOT_ANCHO    12
+#define ROBOT_ALTO     12
+
 #define BLOQUE_AIRE          0
 #define BLOQUE_SUELO_NORMAL  1
 #define BLOQUE_PARED         2
 #define BLOQUE_SUELO_CINTA   3
 #define BLOQUE_HUECO_ASC     4
 
-/* --- DEFINICIÓN ESTÁTICA (Solo lectura) --- */
 typedef struct {
     unsigned char tipo;
-    unsigned char x;        /* Columna inicial (0..29) */
-    unsigned char y;        /* Fila inicial (0..23) */
-    unsigned char longitud; /* Bloques en X (suelo) o en Y (pared) */
+    unsigned char x;
+    unsigned char y;
+    unsigned char longitud;
 } TramoDef;
 
 typedef struct {
@@ -31,7 +33,7 @@ typedef struct {
     unsigned char y_ini;
     unsigned char y_min;
     unsigned char y_max;
-    unsigned char paradas;  /* Máscara de bits con las paradas */
+    unsigned char paradas;
 } AscensorDef;
 
 typedef struct {
@@ -52,8 +54,8 @@ typedef struct {
 typedef struct {
     unsigned char color_fondo;
     unsigned char color_suelo;
-    unsigned char puerta_izq_y;     /* 255 = sin puerta */
-    unsigned char puerta_der_y;     /* 255 = sin puerta */
+    unsigned char puerta_izq_y;
+    unsigned char puerta_der_y;
     unsigned char num_tramos;
     const TramoDef    *tramos;
     unsigned char num_ascensores;
@@ -64,7 +66,6 @@ typedef struct {
     const MuebleDef   *muebles;
 } SalaDef;
 
-/* --- ENTIDADES DINÁMICAS EN RAM --- */
 typedef struct {
     unsigned char activo;
     int x;
@@ -105,11 +106,22 @@ typedef struct {
 
 typedef struct {
     unsigned char id_sala;
-    unsigned char mapa_col[SALA_FILAS][SALA_COLS]; /* 720 bytes para colisiones O(1) */
+    const SalaDef *def;
+    unsigned char mapa_col[SALA_FILAS][SALA_COLS];
     Ascensor ascensores[MAX_ASCENSORES];
     Robot    robots[MAX_ROBOTS];
     Mueble   muebles[MAX_MUEBLES];
     Disparo  disparos[MAX_DISPAROS];
 } SalaActual;
 
-#endif /* SALA_TIPOS_H */
+typedef struct {
+    int x, y;
+    signed char dir;
+    unsigned char estado;
+    unsigned char frame;
+    unsigned char paso_salto;
+    signed char idx_ascensor;
+    signed char idx_mueble;
+} Jugador;
+
+#endif
