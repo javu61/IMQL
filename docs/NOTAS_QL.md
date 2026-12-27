@@ -36,6 +36,8 @@ La prueba independiente de la cadena se compila con `make hola` y su fuente est�
 
 No se usa `SV_RAND` como reloj. Si el trabajo de un ciclo supera su deadline, no se acumulan ciclos para recuperarlo automáticamente.
 
+El bloque `QL_LINK_t` se reserva con `MT.ALCHP` en el heap común de QDOS y se libera con `MT.RECHP` al salir. La espera incluye un contador de seguridad que consulta `ESC` para no quedar bloqueada si el polling no avanza; el ritmo de 25 FPS sigue dependiendo de la validación del reloj real.
+
 ## Teclado y salida
 
 La lectura usa `MT.IPCOM` para las filas 1 y 7:
@@ -52,4 +54,4 @@ Las combinaciones simultáneas y el ghosting deben validarse en Q-emuLator y QL 
 2. Comparar los raw PC y QL.
 3. Validar pantalla, teclado, `MT.LPOLL` y duración real del ciclo.
 4. Medir memoria libre y tiempo de redibujado en QL de 128 KB.
-5. Optimizar solo después de esas mediciones.
+5. Validar que el cache de sprites reduce el tiempo de redibujado sin dejar rastros.

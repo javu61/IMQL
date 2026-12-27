@@ -10,7 +10,7 @@
 - `game/jugador.c` implementa movimiento, salto, gravedad y colisiones básicas.
 - `game/robots.c` implementa patrulla básica y contacto peligroso.
 - `game/entorno.c` implementa movimiento básico de elevadores.
-- `game/render.c` y `game/fb.c` dibujan la sala, las entidades y el HUD en el framebuffer modo 8.
+- `game/render.c` cachea la sala base y actualiza solo los sprites que cambian; `game/fb.c` escribe las líneas por tramos.
 
 ## Verificación
 
@@ -20,6 +20,9 @@
 - Prueba del framebuffer: los 8 colores y las coordenadas 256 × 256 son correctos.
 - Sintaxis y enlace QL con stub QDOS: correctos.
 - Demo PC con AddressSanitizer y UBSan: sin errores.
+- `fb_hline` optimizado: coincide con el dibujo píxel a píxel en las pruebas exhaustivas.
+- Raw del cache de render: idénticos al render original en los fotogramas 1, 10, 30, 70 y 100.
+- Espera con ticks detenidos: `ESC` interrumpe correctamente la prueba del watchdog.
 
 Pendiente de validación real: SDL2 en MSYS2 UCRT64, compilación con xtc68, ejecución en Q-emuLator y comportamiento en QL físico.
 

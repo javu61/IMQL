@@ -28,6 +28,7 @@ int           plat_init(int argc, char **argv);
 void          plat_shutdown(void);
 unsigned long plat_get_ticks(void);
 void          plat_poll_input(InputState *in);
+int           plat_quit_requested(void);
 void          plat_idle(void);
 unsigned char *plat_fb(void);
 void          plat_present(void);
