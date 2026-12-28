@@ -9,6 +9,8 @@ int tower_scroller_main(int argc, char **argv)
     InputState input;
     unsigned long next;
     unsigned long guard;
+    unsigned long now;
+    unsigned long last_poll;
 
     if (!plat_init(argc, argv)) {
         return 1;
@@ -24,11 +26,15 @@ int tower_scroller_main(int argc, char **argv)
         tower_scroller_draw();
         plat_present();
 
+        now = plat_get_ticks();
+        last_poll = now;
         guard = 0;
-        while (plat_get_ticks() < next) {
+        while (now < next) {
             plat_idle();
             ++guard;
-            if ((guard & 63u) == 0) {
+            now = plat_get_ticks();
+            if (now != last_poll) {
+                last_poll = now;
                 plat_poll_input(&input);
                 if (input.salir) {
                     playing = 0;

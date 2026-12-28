@@ -22,13 +22,14 @@ La prueba independiente de la cadena se compila con `make hola` y su fuente est�
 - Modo 8 explícito: 256 × 256 píxeles físicos y 8 colores.
 - Framebuffer de 32 768 bytes, 128 bytes por línea.
 - Cada grupo de cuatro píxeles comparte una palabra de memoria.
+- En la demo de torres, las bandas verdes continuas son pasillos; la cabina fija ocupa el hueco central entre ambos.
 - La base de pantalla se obtiene de las variables de canal de QDOS, con `0x20000` como respaldo.
 - No se reserva un segundo framebuffer permanente.
 - Al salir, `plat_shutdown()` guarda `mdv1_imql.raw` para comparación con PC.
 
 ## Temporización
 
-`platform_ql` registra una rutina con `MT.LPOLL` que incrementa un contador volátil a 50 Hz. El bucle común consume 2 ticks por ciclo:
+`platform_ql` registra una rutina con `MT.LPOLL` que incrementa un contador volátil a 50 Hz. El bloque `QL_LINK_t` se reserva en el heap común con `MT.ALCHP` y se libera con `MT.RECHP` al salir. El bucle común consume 2 ticks por ciclo:
 
 ```text
 50 ticks/s ÷ 2 ticks/ciclo = 25 ciclos/s
@@ -52,5 +53,5 @@ Las combinaciones simultáneas y el ghosting deben validarse en Q-emuLator y QL 
 1. Compilar con xtc68 real y resolver cualquier diferencia de C68.
 2. Comparar los raw PC y QL.
 3. Validar pantalla, teclado, `MT.LPOLL` y duración real del ciclo.
-4. Medir memoria libre y tiempo de redibujado en QL de 128 KB, incluidas las 384 copias de fila del scroller por fotograma.
-5. Optimizar solo después de esas mediciones.
+4. Medir memoria libre y tiempo de redibujado en QL de 128 KB, incluida la copia conjunta de las dos franjas y la espera del scroller.
+5. Validar la velocidad en Q-emuLator; si todavía es insuficiente, medir y optimizar el blit crítico específico de QL.

@@ -30,7 +30,7 @@ make scroller-test
 
 `make test` ejecuta la demostración sin interacción y genera `build/debug/demo.pgm` y `build/debug/demo.raw`.
 
-`make scroller-pc` compila la demo independiente de torres y `make scroller-test` ejecuta 30 ciclos, generando `build/debug/scroller.pgm` y `build/debug/scroller.raw`. La demo dibuja las franjas laterales con copias de palabras C; la cabina central queda fija y aún no incluye jugador ni mapa.
+`make scroller-pc` compila la demo independiente de torres y `make scroller-test` ejecuta 30 ciclos, generando `build/debug/scroller.pgm` y `build/debug/scroller.raw`. La demo dibuja las franjas laterales con copias de palabras C; las bandas verdes continuas son pasillos y la cabina central queda fija entre ellos. Aún no incluye jugador ni mapa.
 
 ## Compilación QL
 
