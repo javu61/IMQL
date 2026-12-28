@@ -24,9 +24,13 @@ make debug
 make release
 make test
 make run
+make scroller-pc
+make scroller-test
 ```
 
 `make test` ejecuta la demostración sin interacción y genera `build/debug/demo.pgm` y `build/debug/demo.raw`.
+
+`make scroller-pc` compila la demo independiente de torres y `make scroller-test` ejecuta 30 ciclos, generando `build/debug/scroller.pgm` y `build/debug/scroller.raw`. La demo dibuja las franjas laterales con copias de palabras C; la cabina central queda fija y aún no incluye jugador ni mapa.
 
 ## Compilación QL
 
@@ -34,11 +38,12 @@ Requiere Windows, xtc68/C68 y PowerShell.
 
 ```sh
 make ql
+make scroller-ql
 make hola
 make todo
 ```
 
-`make ql` genera `build/ql/imql_bin`. `make todo` compila PC debug, PC release y QL. La validación en xtc68, Q-emuLator y QL físico queda pendiente hasta ejecutarla en ese entorno.
+`make ql` genera `build/ql/imql_bin`; `make scroller-ql` genera `build/ql/tower_scroller_bin`. `make todo` compila la base y la demo de scroll en PC y QL. La validación en xtc68, Q-emuLator y QL físico, incluida la velocidad del scroll, queda pendiente hasta ejecutarla en ese entorno.
 
 ## Documentación
 

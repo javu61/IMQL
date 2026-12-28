@@ -239,8 +239,3 @@ void plat_present(void)
     SDL_RenderCopy(ren, tex, 0, 0);
     SDL_RenderPresent(ren);
 }
-
-int main(int argc, char **argv)
-{
-    return game_main(argc, argv);
-}

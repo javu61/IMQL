@@ -10,9 +10,10 @@ Se usa xtc68/C68 en Windows desde MSYS2:
 
 ```sh
 make ql
+make scroller-ql
 ```
 
-`xtc68/compilar.bat` compila el código común de `game/` junto con `platform_ql/platform_ql.c`, convierte el resultado con `xtc68/Convert-QDOS.ps1` y genera `build/ql/imql_bin`.
+`xtc68/compilar.bat` compila el código común de `game/` junto con `platform_ql/platform_ql.c`, convierte el resultado con `xtc68/Convert-QDOS.ps1` y genera `build/ql/imql_bin`. La opción `scroller` genera `build/ql/tower_scroller_bin` con la demo independiente de franjas laterales.
 
 La prueba independiente de la cadena se compila con `make hola` y su fuente está en `hola/hola.c`.
 
@@ -51,5 +52,5 @@ Las combinaciones simultáneas y el ghosting deben validarse en Q-emuLator y QL 
 1. Compilar con xtc68 real y resolver cualquier diferencia de C68.
 2. Comparar los raw PC y QL.
 3. Validar pantalla, teclado, `MT.LPOLL` y duración real del ciclo.
-4. Medir memoria libre y tiempo de redibujado en QL de 128 KB.
+4. Medir memoria libre y tiempo de redibujado en QL de 128 KB, incluidas las 384 copias de fila del scroller por fotograma.
 5. Optimizar solo después de esas mediciones.
