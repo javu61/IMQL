@@ -40,7 +40,7 @@ El raw usa el mismo formato físico QL modo 8 que el framebuffer común. Para co
 
 ## Demo de scroll
 
-`make scroller-pc` genera `build/debug/tower_scroller`. La demo usa un patrón repetido de 32 filas y copia palabras C en las dos franjas laterales; no dibuja píxel a píxel durante el scroll. La cabina central permanece fija y no hay jugador, mapa ni transiciones de sala.
+`make scroller-pc` genera `build/debug/tower_scroller`. La demo usa un patrón repetido de 32 filas y copia palabras C en las dos franjas laterales; no dibuja píxel a píxel durante el scroll. Las bandas verdes continuas son pasillos, no textura de muro, y la cabina permanece fija en el hueco central entre ellos. No hay jugador, mapa ni transiciones de sala.
 
 `make scroller-test` genera `build/debug/scroller.pgm` y `build/debug/scroller.raw`. Las opciones `--frames`, `--dump` y `--dump-raw` son las mismas que para la demo principal.
 

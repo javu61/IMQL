@@ -72,8 +72,6 @@ static void pattern_init(void)
                 }
             } else if (y < 12 || y >= 24) {
                 tile_pset(x, y, ((x / 4 + y) & 1) ? COL_YELLOW : COL_RED);
-            } else if (x % 16 == 0 || x % 16 == 15) {
-                tile_pset(x, y, COL_BLACK);
             } else {
                 tile_pset(x, y, COL_GREEN);
             }
@@ -95,16 +93,30 @@ static void draw_central(void)
     fb_vline(fb, CABIN_X + CABIN_W - 12, 0, 32, COL_WHITE);
 }
 
-static void copy_row(u8 *dst, const u8 *src)
+static void copy_sides(u8 *fb, int offset)
 {
-    u16 *d;
-    const u16 *s;
-    int i;
+    u16 *left;
+    u16 *right;
+    const u16 *src;
+    int row;
+    int col;
+    int src_row;
 
-    d = (u16 *)dst;
-    s = (const u16 *)src;
-    for (i = 0; i < SIDE_STRIDE / 2; ++i) {
-        d[i] = s[i];
+    left = (u16 *)(fb + (VIEW_Y * FB_STRIDE) + (LEFT_X >> 2) * 2);
+    right = (u16 *)(fb + (VIEW_Y * FB_STRIDE) + (RIGHT_X >> 2) * 2);
+    src_row = offset;
+    for (row = 0; row < SIDE_H; ++row) {
+        src = (const u16 *)(pattern + src_row * SIDE_STRIDE);
+        for (col = 0; col < SIDE_STRIDE / 2; ++col) {
+            left[col] = src[col];
+            right[col] = src[col];
+        }
+        left += FB_STRIDE / 2;
+        right += FB_STRIDE / 2;
+        ++src_row;
+        if (src_row >= PATTERN_H) {
+            src_row = 0;
+        }
     }
 }
 
@@ -140,26 +152,11 @@ void tower_scroller_advance(int direction)
 void tower_scroller_draw(void)
 {
     u8 *fb;
-    int side;
-    int row;
-    int src_row;
-    int x;
 
     if (last_offset == scroll_offset) {
         return;
     }
     fb = plat_fb();
-    for (side = 0; side < 2; ++side) {
-        x = side == 0 ? LEFT_X : RIGHT_X;
-        src_row = scroll_offset;
-        for (row = 0; row < SIDE_H; ++row) {
-            copy_row(fb + (VIEW_Y + row) * FB_STRIDE + (x >> 2) * 2,
-                     pattern + src_row * SIDE_STRIDE);
-            ++src_row;
-            if (src_row >= PATTERN_H) {
-                src_row = 0;
-            }
-        }
-    }
+    copy_sides(fb, scroll_offset);
     last_offset = scroll_offset;
 }
