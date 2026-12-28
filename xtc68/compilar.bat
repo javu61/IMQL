@@ -4,9 +4,10 @@ setlocal
 rem Compila la version QL de IMQL con xtc68 (C:\xtc68) y deja el ejecutable
 rem listo para Q-emuLator / QPC2.
 rem
-rem Uso:   xtc68\compilar.bat [hola] [directorio_destino]
-rem   sin "hola": compila el juego      -> build\ql\imql_bin
+rem Uso:   xtc68\compilar.bat [hola|scroller] [directorio_destino]
+rem   sin argumento: compila el juego   -> build\ql\imql_bin
 rem   con "hola": compila hola\hola.c   -> build\ql\hola_bin
+rem   con "scroller": compila la demo   -> build\ql\tower_scroller_bin
 rem   directorio_destino (opcional): se copia ahi el _bin.
 rem Se puede lanzar desde cualquier directorio.
 rem Ruta del compilador: variable XTC68 (por defecto C:\xtc68).
@@ -16,8 +17,13 @@ set "PATH=%XTC68%\bin;%PATH%"
 set "QDOS=%XTC68%\share\qdos"
 
 set "NOMBRE=imql"
-set "FUENTES=game\main.c game\game_loop.c game\jugador.c game\sala_loader.c game\salas_ejemplo.c game\render.c game\fb.c game\entorno.c game\robots.c platform_ql\platform_ql.c"
+set "FUENTES=game\main.c game\game_loop.c game\jugador.c game\sala_loader.c game\salas_ejemplo.c game\render.c game\fb.c game\entorno.c game\robots.c platform_ql\platform_ql.c platform_ql\main.c"
 set "DESTINO=%~1"
+if /i "%~1"=="scroller" (
+    set "NOMBRE=tower_scroller"
+    set "FUENTES=game\tower_scroller.c game\tower_scroller_main.c game\fb.c platform_ql\platform_ql.c platform_ql\scroller_main.c"
+    set "DESTINO=%~2"
+)
 if /i "%~1"=="hola" (
     set "NOMBRE=hola"
     set "FUENTES=hola\hola.c"

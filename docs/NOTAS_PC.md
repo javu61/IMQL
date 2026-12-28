@@ -21,6 +21,8 @@ make check-release  # lista las DLL del release
 make run            # compila debug y ejecuta
 make demo           # demostración automática
 make test           # demo corta sin ventana + PGM y raw
+make scroller-pc    # demo independiente de scroll de torres
+make scroller-test  # 30 ciclos del scroller + PGM y raw
 make clean
 ```
 
@@ -35,6 +37,12 @@ make clean
 ```
 
 El raw usa el mismo formato físico QL modo 8 que el framebuffer común. Para compararlo con QL se puede usar `tools/compare_fb.ps1`.
+
+## Demo de scroll
+
+`make scroller-pc` genera `build/debug/tower_scroller`. La demo usa un patrón repetido de 32 filas y copia palabras C en las dos franjas laterales; no dibuja píxel a píxel durante el scroll. La cabina central permanece fija y no hay jugador, mapa ni transiciones de sala.
+
+`make scroller-test` genera `build/debug/scroller.pgm` y `build/debug/scroller.raw`. Las opciones `--frames`, `--dump` y `--dump-raw` son las mismas que para la demo principal.
 
 ## Release
 

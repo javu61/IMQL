@@ -9,8 +9,11 @@ endif
 
 GAME_SRC := game/main.c game/game_loop.c game/jugador.c game/sala_loader.c \
             game/salas_ejemplo.c game/render.c game/fb.c game/entorno.c game/robots.c
-PC_SRC   := platform_pc/platform_pc.c
-QL_SRC   := $(GAME_SRC) platform_ql/platform_ql.c
+PC_SRC   := platform_pc/platform_pc.c platform_pc/main.c
+QL_SRC   := $(GAME_SRC) platform_ql/platform_ql.c platform_ql/main.c
+SCROLLER_SRC := game/tower_scroller.c game/tower_scroller_main.c game/fb.c
+SCROLLER_PC_SRC := $(SCROLLER_SRC) platform_pc/platform_pc.c platform_pc/scroller_main.c
+SCROLLER_QL_SRC := $(SCROLLER_SRC) platform_ql/platform_ql.c platform_ql/scroller_main.c
 HEADERS  := $(wildcard game/*.h)
 
 GAME_WARN := -std=c89 -pedantic -Wall -Wextra \
@@ -37,9 +40,12 @@ REL_DIR := $(BUILD)/release
 DBG_BIN := $(DBG_DIR)/imql$(EXE)
 REL_BIN := $(REL_DIR)/imql$(EXE)
 QL_BIN  := $(BUILD)/ql/imql_bin
+SCROLLER_DBG_BIN := $(DBG_DIR)/tower_scroller$(EXE)
+SCROLLER_QL_BIN := $(BUILD)/ql/tower_scroller_bin
 
 DBG_OBJS := $(patsubst %.c,$(DBG_DIR)/%.o,$(GAME_SRC) $(PC_SRC))
 REL_OBJS := $(patsubst %.c,$(REL_DIR)/%.o,$(GAME_SRC) $(PC_SRC))
+SCROLLER_DBG_OBJS := $(patsubst %.c,$(DBG_DIR)/%.o,$(SCROLLER_PC_SRC))
 
 $(DBG_DIR)/game/%.o: game/%.c $(HEADERS)
 	@mkdir -p $(dir $@)
@@ -60,16 +66,19 @@ $(REL_DIR)/platform_pc/%.o: platform_pc/%.c $(HEADERS)
 $(DBG_BIN): $(DBG_OBJS)
 	$(CC) $^ -o $@ $(DEBUG_LIBS)
 
+$(SCROLLER_DBG_BIN): $(SCROLLER_DBG_OBJS)
+	$(CC) $^ -o $@ $(DEBUG_LIBS)
+
 $(REL_BIN): $(REL_OBJS)
 	$(CC) $^ -o $@ $(RELEASE_LIBS)
 
-.PHONY: all pc todo debug release check-release run demo test clean ql QL hola hola-pc hola-ql
+.PHONY: all pc todo debug release check-release run demo test clean ql QL hola hola-pc hola-ql scroller scroller-pc scroller-ql scroller-test
 
 all: debug
 
 pc: debug release
 
-todo: debug release ql
+todo: debug release ql scroller
 
 debug: $(DBG_BIN)
 
@@ -109,6 +118,19 @@ $(QL_BIN): $(QL_SRC) $(HEADERS) xtc68/compilar.bat xtc68/Convert-QDOS.ps1
 	$(call QL_BUILD,)
 
 ql: $(QL_BIN)
+
+scroller: scroller-pc scroller-ql
+
+scroller-pc: $(SCROLLER_DBG_BIN)
+
+scroller-ql: $(SCROLLER_QL_BIN)
+
+scroller-test: $(SCROLLER_DBG_BIN)
+	SDL_VIDEODRIVER=dummy $(SCROLLER_DBG_BIN) --demo --frames 30 --dump $(DBG_DIR)/scroller.pgm --dump-raw $(DBG_DIR)/scroller.raw
+	@echo "OK: imagen y raw del scroller en $(DBG_DIR)"
+
+$(SCROLLER_QL_BIN): $(SCROLLER_QL_SRC) $(HEADERS) xtc68/compilar.bat xtc68/Convert-QDOS.ps1
+	$(call QL_BUILD,scroller)
 
 QL: ql
 

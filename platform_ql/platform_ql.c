@@ -152,8 +152,3 @@ void plat_poll_input(InputState *in)
         in->salto = 1;
     }
 }
-
-int main(void)
-{
-    return game_main(0, 0);
-}
